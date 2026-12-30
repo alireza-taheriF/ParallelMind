@@ -8,6 +8,7 @@ import multiprocessing
 import sqlite3
 import time
 from concurrent.futures import ProcessPoolExecutor
+from contextlib import AsyncExitStack
 from functools import lru_cache
 from pathlib import Path
 
@@ -15,6 +16,9 @@ import httpx
 import psutil
 
 from .core import Mission, Run, execute, graph, validate
+from .network import Network
+from .profile import Profile
+from .scheduling import Budgets, distances
 
 
 def digest(x):
@@ -96,7 +100,13 @@ class Engine:
         browser=None,
         reason=None,
         tokens=0,
+        *,
+        budgets=None,
+        network=None,
+        trust_env=False,
+        artifacts=None,
     ):
+        start = time.perf_counter()
         self.mem = Memory(path)
         self.files = files or {}
         self.urls = urls or {}
@@ -104,15 +114,19 @@ class Engine:
         self.reason = reason
         self.tokens = tokens
         self.calls = self.spent = self.cost = 0
-        self.failures = {}
+        self.budgets = budgets or Budgets()
+        self.network = network or Network(trust_env)
+        self.artifacts = Path(artifacts) if artifacts else None
         self.locks = {}
-        self.net = asyncio.Semaphore(4)
+
         self.latency = 0
         self.registry = {}
+        self.workflows = {}
         self.grants = {}
         self.semantic_match = None
         self.semantic_entries = []
         self.fallbacks = {}
+        self.init_s = time.perf_counter() - start
 
     def approve(self, tasks, callback):
         """Trusted SDK only. Bind one host callback to exact, terminal requests."""
@@ -149,7 +163,7 @@ class Engine:
         )
 
     def plan(self, m):
-        graph(m)
+        tasks = graph(m)
         groups = {}
         for t in m.tasks:
             if t.type not in self.kinds():
@@ -162,12 +176,39 @@ class Engine:
                     digest(t.model_dump(exclude={"id"})), []
                 ).append(t.id)
         return {
+            "critical_cost": distances(
+                tasks, dict(self.mem.db.execute("select * from timings"))
+            ),
+            "strategy": m.strategy if m.adaptive else "fixed",
+            "reuse": self.aliases(m),
             "duplicates": [v[:20] for v in fingerprints.values() if len(v) > 1],
             "groups": groups,
             "roots": [t.id for t in m.tasks if not t.deps],
             "shared": sorted({k for t in m.tasks for k in t.locks}),
             "semantic": groups.get("semantic", []),
         }
+
+    def aliases(self, m):
+        known = {}
+        aliases = {}
+        for t in m.tasks:
+            if (
+                t.type in self.registry
+                or t.effect != "read"
+                or t.permissions
+                or t.deps
+                or t.locks
+                or t.deadline is not None
+                or t.retries
+                or m.stop_after < len(m.tasks)
+            ):
+                continue
+            if t.type == "cpu" or (t.type == "fetch" and t.key):
+                token = digest(t.model_dump(exclude={"id"}))
+                if token in known:
+                    aliases[t.id] = known[token]
+                known.setdefault(token, t.id)
+        return aliases
 
     async def dispatch(self, t, p):
         a = t.input
@@ -195,29 +236,11 @@ class Engine:
             }
         if k == "fetch":
             url = self.urls[a["source"]]
-            n, until = self.failures.get(url, (0, 0))
-            if time.monotonic() < until:
-                raise RuntimeError("circuit open")
-            async with self.net:
-                start = time.monotonic()
-                try:
-                    async with (
-                        httpx.AsyncClient(trust_env=False) as c,
-                        c.stream("GET", url) as r,
-                    ):
-                        r.raise_for_status()
-                        b = bytearray()
-                        async for chunk in r.aiter_bytes():
-                            b.extend(chunk)
-                            if len(b) > 500000:
-                                raise ValueError()
-                        self.failures.pop(url, None)
-                        return {"text": b.decode()}
-                except Exception:
-                    self.failures[url] = (n + 1, time.monotonic() + 30 if n >= 2 else 0)
-                    raise
-                finally:
-                    self.latency = time.monotonic() - start
+            start = time.monotonic()
+            async with self.network.session():
+                body, _ = await self.network.get(url, cap=500000)
+            self.latency = time.monotonic() - start
+            return {"text": body.decode()}
         if k == "form":
             return await self.browser.form(a["value"])
         if k == "semantic":
@@ -258,8 +281,13 @@ class Engine:
         return await execute(t, p)
 
     def create(self, m, checkpoint=None):
-        self.plan(m)
-        return Job(self, m, checkpoint)
+        p = Profile()
+        with p.span("planning"):
+            self.plan(m)
+            job = Job(self, m, checkpoint)
+        job.profile = p
+        job.queued = {}
+        return job
 
 
 class Job(Run):
@@ -271,6 +299,10 @@ class Job(Run):
         self.hits = 0
         self.safe = {}
         self.dead_letters = {}
+        self.aliases = engine.aliases(m)
+        self.followers = {}
+        for a, b in self.aliases.items():
+            self.followers.setdefault(b, []).append(a)
         self.plan_hash = digest(m.model_dump())
         self.estimates = dict(self.mem.db.execute("select * from timings"))
         if checkpoint and any(t.effect != "read" for t in m.tasks):
@@ -305,7 +337,69 @@ class Job(Run):
             and t.type not in self.engine.registry
         )
 
+    def rebuild(self):
+        super().rebuild()
+        for alias, leader in self.aliases.items():
+            if alias in self.results or alias in self.running:
+                continue
+            self.left[alias] = 1
+        if self.aliases:
+            import heapq
+
+            self.ready = [
+                entry for entry in self.ready if entry[-1] not in self.aliases
+            ]
+            heapq.heapify(self.ready)
+            for alias, leader in self.aliases.items():
+                if alias not in self.results and leader in self.results:
+                    self.copy_result(alias, self.results[leader])
+
+    def copy_result(self, alias, r):
+        from copy import deepcopy
+
+        self.hits += 1
+        self.finish(alias, dict(deepcopy(r), seconds=0, retries=0))
+
+    def enqueue(self, i):
+        self.queued[i] = time.perf_counter()
+        super().enqueue(i)
+
     async def one(self, t):
+        async with self.engine.budgets.reserve(t.type, t.locks):
+            return await self.measured(t)
+
+    async def measured(self, t):
+        p = self.profile
+        start = time.perf_counter()
+        lane = id(asyncio.current_task()) % 1000000000
+        p.emit("queue", self.queued[t.id], start, lane)
+        stage = {
+            "fetch": "network",
+            "semantic": "model_callback",
+            "form": "browser",
+            "sort": "ranking",
+            "filter": "filtering",
+            "dedup": "deduplication",
+            "csv": "parsing",
+            "xlsx": "parsing",
+            "json": "parsing",
+            "document": "parsing",
+        }.get(t.type, "operation")
+        try:
+            result = await self.perform(t)
+            if "data" in result:
+                p.useful()
+                if t.type == "fetch":
+                    p.bytes += len(result["data"].get("text", "").encode())
+            return result
+        finally:
+            end = time.perf_counter()
+            p.emit(stage, start, end, lane, "work")
+            p.path[t.id] = (
+                end - start + max((p.path.get(i, 0) for i in t.deps), default=0)
+            )
+
+    async def perform(self, t):
         if t.deadline and time.time() >= t.deadline:
             return {"error": "TimeoutError"}
         if t.type == "approved":
@@ -347,7 +441,12 @@ class Job(Run):
             return r
 
     def finish(self, i, r):
+        self.profile.count["failed" if "error" in r else "successful"] += 1
+        self.profile.count["retries"] += r.get("retries", 0)
         super().finish(i, r)
+        for alias in self.followers.get(i, []):
+            if alias not in self.results:
+                self.copy_result(alias, r)
         t = self.tasks[i]
         if "error" in r:
             self.dead_letters[i] = r["error"]
@@ -383,6 +482,15 @@ class Job(Run):
     async def run(self):
         self.save()
         try:
-            return await super().run()
+            async with AsyncExitStack() as stack:
+                if any(t.type == "fetch" for t in self.tasks.values()):
+                    await stack.enter_async_context(self.engine.network.session())
+                return await super().run()
         finally:
             self.save()
+            self.profile.count["hits"] = self.hits
+            self.metrics = self.profile.report(self.m.workers)
+            self.metrics.update(
+                runtime_init_s=self.engine.init_s,
+                cache_hit_ratio=self.hits / max(1, len(self.results)),
+            )

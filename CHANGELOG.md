@@ -1,3 +1,7 @@
+# 0.3.0 (development)
+
+Adds one-call workflows, streamed operators, global budgets, profiling, offline skill probes and measured comparisons. See [migration](docs/v03.md). No public release has been issued for this branch.
+
 # 0.1.0
 
 First experimental release. Includes asyncio graph scheduling, SQLite checkpoints, local tools, MCP stdio, HTTP, two skill packages, browser fixtures, public job board discovery and repeated benchmarks.

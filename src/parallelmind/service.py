@@ -35,6 +35,7 @@ def status(r):
         peak=r.peak,
         limit=r.limit,
         hits=r.hits,
+        profile=getattr(r, "metrics", None),
         per_sec=len(r.results) / max(0.001, time.monotonic() - r.started),
     )
 
@@ -58,9 +59,28 @@ def page(r, offset=0, limit=10):
 
 def tools(engine):
     jobs = {}
+    mission_slots = asyncio.Semaphore(4)
+
+    async def run_mission(mission: dict):
+        """Run a complete bounded source/transform/rank workflow and return compact results."""
+        async with mission_slots:
+            return await invoke(mission)
+
+    async def invoke(mission):
+        from .workflow import run_mission
+
+        if "workflow" in mission:
+            if mission["workflow"] not in engine.workflows:
+                raise PermissionError("workflow disabled")
+            return await engine.workflows[mission["workflow"]](mission)
+        return await run_mission(engine, mission)
 
     def capabilities():
+        from .workflow import Workflow
+
         return dict(
+            workflow=Workflow.model_json_schema(),
+            adapters=list(engine.workflows),
             types=engine.kinds(),
             mode="FULL_RUNTIME",
             effects=["read"],
@@ -69,6 +89,10 @@ def tools(engine):
         )
 
     def plan(mission: dict):
+        if "sources" in mission:
+            from .workflow import Workflow, explain
+
+            return explain(Workflow.model_validate(mission))
         p = engine.plan(Mission.model_validate(mission))
         return {
             k: (
@@ -141,6 +165,7 @@ def tools(engine):
 
     return dict(
         capabilities=capabilities,
+        run_mission=run_mission,
         plan=plan,
         submit=submit,
         execute=execute,

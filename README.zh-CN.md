@@ -1,3 +1,5 @@
+> [0.3 开发版指南](docs/v03.md) · [实验结果](reports/v03/README.md) · 正式发布的下载链接仍指向 0.1 版本。
+
 <p align="center"><a href="README.md">English</a>　·　<a href="README.fa.md">فارسی</a>　·　<a href="README.zh-CN.md">简体中文</a></p>
 
 ![ParallelMind](docs/parallelmind.svg)
@@ -37,7 +39,7 @@ uv run parallelmind demo
 
 | 接入方式 | 能力 |
 |---|---|
-| [MCP](docs/integration.md) | 通过 stdio 提供 12 个工具，支持提交任务图、查询进度、分页读取和取消。已用官方 Python 客户端测试。 |
+| [MCP](docs/integration.md) | 通过 stdio 提供 13 个工具，支持提交任务图、查询进度、分页读取和取消。已用官方 Python 客户端测试。 |
 | [完整版技能](https://github.com/alireza-taheriF/ParallelMind/releases/download/v0.1.0/parallelmind.zip) · [轻量版](https://github.com/alireza-taheriF/ParallelMind/releases/download/v0.1.0/parallelmind-lite.zip) | 完整版含 Python 运行时，轻量版仅含指令。参阅 ChatGPT、Codex、Claude Code 和 Gemini CLI 的[接入指南](docs/integration.md)。 |
 | [命令行](skills/parallelmind/references/tasks.md) · [HTTP](docs/integration.md) | 在本地执行 JSON 任务，或使用带令牌认证的本机 HTTP 服务。 |
 

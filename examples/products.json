@@ -1,0 +1,1 @@
+{"objectives":["Compare in-stock products"],"sources":[{"name":"catalog","items":[{"name":"A","stock":true,"quality":5,"price":12},{"name":"B","stock":false,"quality":9,"price":10},{"name":"C","stock":true,"quality":4,"price":7}]}],"constraints":{"stock":true},"ranking":{"quality":3,"price":-1},"output_schema":{"name":"str","price":"int"},"top_k":2}

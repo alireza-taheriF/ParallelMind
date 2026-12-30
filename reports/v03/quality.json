@@ -1,0 +1,18 @@
+{
+  "labeled": 14,
+  "ambiguous": 2,
+  "duplicate": 1,
+  "precision": 0.875,
+  "recall": 0.875,
+  "f1": 0.875,
+  "precision_at_5": 1.0,
+  "ranking_consistent": true,
+  "false_exclusions": [
+    10
+  ],
+  "false_positives": [
+    11
+  ],
+  "false_eligibility_claims": 0,
+  "location_errors": 0
+}
