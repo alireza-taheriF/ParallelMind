@@ -35,7 +35,14 @@ async def demo():
 def main():
     try:
         entry()
-    except (OSError, ValueError, KeyError, ImportError) as exc:
+    except (
+        OSError,
+        ValueError,
+        KeyError,
+        ImportError,
+        TypeError,
+        ExceptionGroup,
+    ) as exc:
         print(
             json.dumps(
                 {
@@ -85,6 +92,21 @@ def entry():
     p.add_argument(
         "--artifacts", type=Path, help="Trusted existing private output directory"
     )
+    p.add_argument(
+        "--compare-versions",
+        action="store_true",
+        help="Benchmark pinned Git snapshots and v0.3 (full local Git history required)",
+    )
+    p.add_argument(
+        "--end-to-end",
+        action="store_true",
+        help="Include planning, execution and result ranking in local trials",
+    )
+    p.add_argument(
+        "--boards",
+        choices=["feeds", "verify"],
+        help="Allow the public board adapter with optional paced page checks",
+    )
     a = p.parse_args()
     d = Path(os.getenv("PM_HOME", str(Path.home() / ".parallelmind")))
     d.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -95,6 +117,10 @@ def entry():
         trust_env=a.trust_env,
         artifacts=a.artifacts,
     )
+    if a.boards:
+        from .boards import enable
+
+        enable(e, a.boards == "verify")
     c = a.command
     if c == "demo":
         return asyncio.run(demo())
@@ -136,12 +162,40 @@ def entry():
     elif c == "benchmark":
         if not 1 <= a.tasks <= 20000:
             p.error("invalid task count")
-        result = asyncio.run(suite(a.tasks))
+        if a.compare_versions or a.end_to_end:
+            from .evaluate import compare
+
+            result = asyncio.run(compare([a.tasks], versions=a.compare_versions))
+        else:
+            result = asyncio.run(suite(a.tasks))
     else:
         path = a.mission if c == "resume" else a.arg
         if not path:
             p.error("provide a mission JSON path or -")
         spec = json.loads(sys.stdin.read() if path == "-" else Path(path).read_text())
+        if "workflow" in spec:
+            if c not in ("run", "profile") or spec["workflow"] not in e.workflows:
+                p.error(
+                    "configure --boards feeds or --boards verify for the boards adapter"
+                )
+            if c == "profile":
+                from .boards import discover
+
+                print(
+                    json.dumps(
+                        asyncio.run(
+                            discover(
+                                spec.get("profile", {}),
+                                a.boards == "verify",
+                                a.trust_env,
+                                a.trace,
+                            )
+                        )
+                    )
+                )
+            else:
+                print(json.dumps(asyncio.run(tools(e)["run_mission"](spec))))
+            return
         if "sources" in spec:
             from .workflow import Workflow, explain, run_mission
 

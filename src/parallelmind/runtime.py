@@ -121,6 +121,7 @@ class Engine:
 
         self.latency = 0
         self.registry = {}
+        self.workflows = {}
         self.grants = {}
         self.semantic_match = None
         self.semantic_entries = []

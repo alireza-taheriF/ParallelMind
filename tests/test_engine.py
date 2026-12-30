@@ -124,6 +124,15 @@ async def test_mcp(tmp_path):
         for name, args in [
             ("execute", dict(mission={"tasks": [{"id": "a"}]})),
             ("history", {}),
+            (
+                "run_mission",
+                {
+                    "mission": {
+                        "sources": [{"name": "a", "items": [{"score": 1}]}],
+                        "ranking": {"score": 1},
+                    }
+                },
+            ),
         ]:
             result = await client.call_tool("parallelmind_" + name, args)
             assert not result.isError, result.content

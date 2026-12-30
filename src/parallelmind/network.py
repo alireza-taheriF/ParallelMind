@@ -13,6 +13,12 @@ class Blocked(PermissionError):
     pass
 
 
+async def public_request(request):
+    # Responses must never make a later public request authenticated.
+    request.headers.pop("cookie", None)
+    request.headers.pop("authorization", None)
+
+
 class Network:
     def __init__(self, trust_env=False, slots=8, per_domain=2, limit=8000000):
         if min(slots, per_domain, limit) < 1:
@@ -35,6 +41,8 @@ class Network:
                 timeout=httpx.Timeout(15, connect=6),
                 trust_env=self.env,
                 follow_redirects=False,
+                event_hooks={"request": [public_request]},
+                headers={"User-Agent": "ParallelMind/0.3"},
             )
         self.refs += 1
         try:

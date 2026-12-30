@@ -98,7 +98,6 @@ class Op(BaseModel):
     rows: list[dict] = Field(default_factory=list, max_length=10000)
     k: int = Field(10, ge=1, le=10000)
     descending: bool = True
-    source: str = ""
     retries: int = Field(0, ge=0, le=4)
 
 
@@ -208,6 +207,13 @@ def compile_steps(ops):
     return groups
 
 
+def limited(rows):
+    for i, row in enumerate(rows):
+        if i >= 100000:
+            raise ValueError("operator expansion limit exceeded")
+        yield row
+
+
 def process(rows, steps, checkpoints=None):
     for group in compile_steps(steps):
         if isinstance(group, list):
@@ -217,5 +223,5 @@ def process(rows, steps, checkpoints=None):
             if checkpoints is not None:
                 checkpoints[group.as_field] = rows
         else:
-            rows = barrier(rows, group)
+            rows = limited(barrier(rows, group))
     return rows

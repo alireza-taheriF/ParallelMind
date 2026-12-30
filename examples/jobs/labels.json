@@ -1,0 +1,19 @@
+[
+ {"id":1,"title":"Machine Learning Engineer","location":{"name":"Remote"},"relevant":true,"mode":"remote"},
+ {"id":1,"title":"Machine Learning Engineer","location":{"name":"Remote"},"relevant":true,"mode":"remote"},
+ {"id":2,"title":"ML Scientist","location":{"name":"Remote - UK"},"allowed_countries":["UK"],"relevant":false,"mode":"regional_remote"},
+ {"id":3,"title":"AI Research Engineer","location":{"name":"Remote - CA"},"allowed_countries":["CA"],"relevant":true,"mode":"regional_remote"},
+ {"id":4,"title":"ML Engineer","location":{"name":"Hybrid or remote"},"relevant":true,"mode":"hybrid"},
+ {"id":5,"title":"AI Safety","location":{"name":"Remote-Friendly, London"},"relevant":true,"mode":"conditional"},
+ {"id":6,"title":"Inference Engineer","location":{},"relevant":true,"mode":"unknown"},
+ {"id":7,"title":"ML Engineer","expired":true,"relevant":false},
+ {"id":8,"title":"Retail assistant","relevant":false},
+ {"id":9,"title":"Payroll manager","relevant":false},
+ {"id":10,"title":"Neural Networks Researcher","relevant":true},
+ {"id":11,"title":"AI Sales Representative","relevant":false},
+ {"id":12,"title":"Alignment Technician","relevant":null},
+ {"id":13,"title":null,"relevant":null},
+ {"id":14,"title":"LLM Engineer","location":{"name":"On-site and Remote"},"relevant":true,"mode":"hybrid"},
+ {"id":15,"title":"AI Research Engineer","location":{"name":"Remote - CA"},"allowed_countries":["CA"],"relevant":true,"mode":"regional_remote"},
+ {"id":16,"title":"Data entry clerk","location":{"name":"Remote"},"relevant":false}
+]

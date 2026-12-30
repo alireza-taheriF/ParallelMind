@@ -90,7 +90,7 @@ class Profile:
             active += d
             last = ts
             peak = max(peak, active)
-        network = stages["network"]
+        network = stages["network"] + stages["application_http"]
         return dict(
             runtime_s=total,
             host_total_s=None,

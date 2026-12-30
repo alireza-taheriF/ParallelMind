@@ -27,6 +27,7 @@ class Source(Strict):
     name: str = Field(min_length=1, max_length=80)
     items: list[dict] | None = Field(None, max_length=20000)
     path: list[str] = []
+    metadata: dict = {}
     snapshot: bool = False
 
 
@@ -40,9 +41,10 @@ class Budget(Strict):
 
 class Workflow(Strict):
     objectives: list[str] = Field(default_factory=list, max_length=8)
-    sources: list[Source] = Field(min_length=1, max_length=64)
+    sources: list[Source] = Field(min_length=1, max_length=128)
     operators: list[Op] = Field(default_factory=list, max_length=40)
     constraints: dict = {}
+    source_constraints: dict = {}
     budget: Budget = Budget()
     ranking: dict[str, float] = {}
     output_schema: dict[
@@ -55,7 +57,22 @@ class Workflow(Strict):
     def validate_ops(self):
         if len(set(s.name for s in self.sources)) != len(self.sources):
             raise ValueError("duplicate source")
-        if self.stop_after and self.ranking:
+        if self.stop_after and (
+            self.ranking
+            or any(
+                o.op
+                not in (
+                    "fetch",
+                    "retry",
+                    "filter",
+                    "map",
+                    "validate",
+                    "transform",
+                    "extract",
+                )
+                for o in self.operators
+            )
+        ):
             raise ValueError("early stop cannot guarantee global ranking")
         steps = [s.op for s in self.operators]
         if any(s in ("fetch", "retry") for s in steps):
@@ -72,6 +89,14 @@ def explain(w):
     steps = [s for s in w.operators if s.op not in ("fetch", "retry")]
     groups = compile_steps(steps)
     return dict(
+        skipped_sources=[
+            i
+            for i, s in enumerate(w.sources)
+            if any(
+                k in s.metadata and s.metadata[k] != v
+                for k, v in w.source_constraints.items()
+            )
+        ],
         source_concurrency=min(w.budget.workers, len(w.sources)),
         operators=[[s.op for s in g] if isinstance(g, list) else g.op for g in groups],
         early_constraints=list(w.constraints),
@@ -148,6 +173,9 @@ async def run_mission(e, mission, progress=None, trace=None):
     staged = {}
 
     async def produce(i, s):
+        if i in plan["skipped_sources"]:
+            counts["sources_skipped"] += 1
+            return
         try:
             async with sem:
                 rows = await read_source(e, s, p, i + 1, retries)
@@ -210,6 +238,8 @@ async def run_mission(e, mission, progress=None, trace=None):
                         else:
                             heapq.heappushpop(heap, item)
                 else:
+                    if len(kept) >= 100000:
+                        raise ValueError("materialization limit")
                     kept.append((i, j, row))
                 if w.stop_after and counts["qualified"] >= w.stop_after:
                     break
@@ -229,6 +259,7 @@ async def run_mission(e, mission, progress=None, trace=None):
                 rows = await body()
         else:
             rows = await body()
+        uncertain = [i for i, r in enumerate(rows) if r.get("uncertain") is True]
         with p.span("validation"):
             if w.output_schema:
                 for row in rows:
@@ -238,7 +269,6 @@ async def run_mission(e, mission, progress=None, trace=None):
                     ):
                         raise ValueError("output schema mismatch")
                 rows = [{k: r[k] for k in w.output_schema} for r in rows]
-        uncertain = [i for i, r in enumerate(rows) if r.get("uncertain") is True]
         review = None
         if e.reason and uncertain and w.budget.review and w.budget.tokens:
             batch = [
@@ -256,7 +286,10 @@ async def run_mission(e, mission, progress=None, trace=None):
                             {},
                         )
                 counts["sent_for_review"] = len(batch)
-        counts["records_not_sent"] = counts["retrieved"] - counts["sent_for_review"]
+        counts["records_not_sent"] = max(
+            0, counts["retrieved"] - counts["sent_for_review"]
+        )
+        p.count.update(successful=counts["sources_ok"], failed=len(errors))
         counts["returned"] = len(rows)
         with p.span("serialization"):
             payload = json.dumps(rows, allow_nan=False).encode()
