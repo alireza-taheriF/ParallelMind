@@ -303,3 +303,27 @@ def test_labeled_examples():
     metrics = evaluate()
     assert metrics["false_eligibility_claims"] == 0 and metrics["location_errors"] == 0
     assert metrics["ranking_consistent"] and metrics["recall"] >= 0.85
+
+
+@pytest.mark.asyncio
+async def test_stdlib_aggregate():
+    import runpy
+
+    module = runpy.run_path("skills/parallelmind-minimal/scripts/minimal.py")
+
+    def fake(board, proxy, start):
+        return [{"title": " T ", "id": 1, "location": {"name": "Hybrid"}}], [0.1, 0.4]
+
+    result = await module["probe_boards"](reader=fake)
+    assert (
+        result["unique_ids"] == 1
+        and result["unique_groups"] == 1
+        and result["overlap_s"] > 0
+    )
+
+
+def test_early_stop_guard():
+    with pytest.raises(ValueError):
+        Workflow(
+            sources=[dict(name="input", items=[])], ranking={"price": 1}, stop_after=2
+        )

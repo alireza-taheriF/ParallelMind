@@ -55,7 +55,7 @@ class Mission(BaseModel):
 def graph(m):
     d = {t.id: t for t in m.tasks}
     if len(d) != len(m.tasks) or any(
-        t.ram > m.memory_mb or set(t.deps) - d.keys() for t in d.values()
+        t.ram > m.memory_mb or any(key not in d for key in t.deps) for t in d.values()
     ):
         raise ValueError("invalid graph or budget")
     list(graphlib.TopologicalSorter({i: t.deps for i, t in d.items()}).static_order())
@@ -160,7 +160,7 @@ class Run:
         for k, t in self.tasks.items():
             if k in self.results or k in self.running:
                 continue
-            deps = set(t.deps) - self.results.keys()
+            deps = {dep for dep in t.deps if dep not in self.results}
             self.left[k] = len(deps)
             if not deps:
                 self.enqueue(k)

@@ -80,8 +80,12 @@ async def dag(sources, stages, *, capacity=16, width=4):
                 await q.put(value)
 
     async def source(n, items):
-        async for item in items:
-            await send(n, item)
+        try:
+            async for item in items:
+                await send(n, item)
+        finally:
+            if hasattr(items, "aclose"):
+                await items.aclose()
         await send(n, end)
 
     async def stage(n, fn):
