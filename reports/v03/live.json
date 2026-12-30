@@ -1,0 +1,49 @@
+{
+  "summary": {
+    "retrieved": 887,
+    "parsed": 887,
+    "filtered": 744,
+    "ranked": 143,
+    "verified": 18,
+    "eligible": 0,
+    "uncertain": 20,
+    "geo_match": 0,
+    "invalid": 0,
+    "network_errors": 0,
+    "possible_duplicates": 1,
+    "duplicates": 0,
+    "page_attempts": 20,
+    "unique_ids": 887,
+    "unique_groups": 886,
+    "returned": 20
+  },
+  "failures": [],
+  "profile": {
+    "runtime_s": 48.91746073900049,
+    "host_total_s": null,
+    "first_s": 2.5193368750005902,
+    "stage_seconds": {
+      "runtime_init": 0.00042759499956446234,
+      "network": 4.965250118999393,
+      "parsing": 0.009246478000022762,
+      "normalization": 0.002515594002943544,
+      "deduplication": 0.0009995609952966333,
+      "filtering": 0.028785406015231274,
+      "ranking": 9.115100056078518e-05,
+      "browser_page_http": 24.09223325699986,
+      "serialization": 0.0010096490004798397
+    },
+    "largest_cumulative_stage": "browser_page_http",
+    "overlap_s": 2.2856217700000343,
+    "peak": 2,
+    "slot_utilization": 0.050751306833888274,
+    "cpu_percent": 1.0299305286676954,
+    "peak_rss_sampled": 52183040,
+    "bytes_received": 2311457,
+    "bytes_per_network_second": 465526.8001817821,
+    "critical_dependency_s": null,
+    "counts": {
+      "conditional_hits": 0
+    }
+  }
+}

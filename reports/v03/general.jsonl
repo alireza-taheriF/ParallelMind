@@ -1,0 +1,13 @@
+{"test": "documents", "n": 1000, "seconds": 0.5278825209998104, "first": 0.08277780699972936, "peak": 16}
+{"test": "sheets", "n": 100, "seconds": 0.5084812420000162, "first": 0.02922054400005436, "peak": 16}
+{"test": "products", "n": 100, "returned": 10, "seconds": 0.002863312999579648, "ranking_agreement": 1}
+{"test": "json", "n": 1000, "returned": 10, "seconds": 0.018796433000716206, "ranking_agreement": 1}
+{"test": "form", "n": 4, "seconds": 3.8212451620001957, "first": 3.644299126999613, "peak": 4}
+{"test": "fetch", "n": 4, "seconds": 0.08713474500018492, "first": 0.07108023100045102, "peak": 4}
+{"test": "fetch", "n": 4, "seconds": 0.03694861099938862, "first": 0.02112457099974563, "peak": 4}
+{"test": "form", "n": 4, "seconds": 3.0327642930005823, "first": 2.7650802269999986, "peak": 4}
+{"test": "form", "n": 4, "seconds": 2.723503029999847, "first": 2.4442406230000415, "peak": 4}
+{"test": "fetch", "n": 4, "seconds": 0.03896917600013694, "first": 0.02658437700029026, "peak": 4}
+{"test": "mixed", "n": 6, "seconds": 0.019176398000126937, "first": 0.01173162999930355, "peak": 3}
+{"test": "expansion", "n": 4}
+{"test": "recovery", "restored": 1, "n": 7}

@@ -1,3 +1,5 @@
+> **v0.3.0 development build** · [Get started](docs/v03.md) · [Benchmark results](reports/v03/README.md) · [Dot acceptance tests](docs/dot-acceptance.md). Release downloads below are still v0.1.0. For this branch use `git clone -b v0.3/end-to-end-parallelism https://github.com/alireza-taheriF/ParallelMind.git`.
+
 <p align="center"><a href="README.md">English</a>　·　<a href="README.fa.md">فارسی</a>　·　<a href="README.zh-CN.md">简体中文</a></p>
 
 ![ParallelMind](docs/parallelmind.svg)
@@ -37,7 +39,7 @@ Watch the active IDs. At 0.20 seconds in the recorded parallel run, four tasks h
 
 | Start here | What you get |
 |---|---|
-| [MCP](docs/integration.md) | 12 tools over stdio. Submit a graph, track progress, page through results or cancel. Tested with the official Python client. |
+| [MCP](docs/integration.md) | 13 tools over stdio. Submit a graph, track progress, page through results or cancel. Tested with the official Python client. |
 | [Full skill](https://github.com/alireza-taheriF/ParallelMind/releases/download/v0.1.0/parallelmind.zip) · [Lite](https://github.com/alireza-taheriF/ParallelMind/releases/download/v0.1.0/parallelmind-lite.zip) | Bundled Python runtime or instructions only. See [host setup](docs/integration.md) for ChatGPT, Codex, Claude Code and Gemini CLI. |
 | [CLI](skills/parallelmind/references/tasks.md) · [HTTP](docs/integration.md) | Run JSON missions locally or use the optional bearer-authenticated loopback service. |
 
