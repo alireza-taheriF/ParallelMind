@@ -1,0 +1,73 @@
+import asyncio
+import shutil
+import uuid
+
+from playwright.async_api import async_playwright
+
+
+class Browsers:
+    """Only point at a developer-controlled local form fixture."""
+
+    def __init__(self, url, directory, size=1, slots=4):
+        self.url = url
+        self.directory = directory
+        self.size = size
+        self.slots = asyncio.Semaphore(slots)
+        self.index = 0
+        self.pool = []
+
+    async def __aenter__(self):
+        self.driver = await async_playwright().start()
+        try:
+            for _ in range(self.size):
+                self.pool.append(
+                    await self.driver.chromium.launch(
+                        executable_path=shutil.which("chromium")
+                    )
+                )
+            return self
+        except BaseException:
+            await self.__aexit__()
+            raise
+
+    async def __aexit__(self, *args):
+        await asyncio.gather(*(b.close() for b in self.pool), return_exceptions=True)
+        await self.driver.stop()
+
+    async def form(self, value):
+        async with self.slots:
+            b = self.pool[self.index % self.size]
+            self.index += 1
+            ctx = await b.new_context(service_workers="block")
+            try:
+
+                async def restrict(route):
+                    if route.request.url == self.url:
+                        await route.continue_()
+                    else:
+                        await route.abort()
+
+                await ctx.route("**/*", restrict)
+                page = await ctx.new_page()
+                page.set_default_timeout(8000)
+                await page.goto(self.url)
+                await page.get_by_role("textbox").click()
+                await page.keyboard.insert_text(value)
+                button = page.get_by_role("button")
+                box = await button.bounding_box()
+                await page.mouse.click(box["x"] + 5, box["y"] + 5)
+                result = await page.locator("output").inner_text()
+                async with page.expect_download() as event:
+                    await page.locator("a").click()
+                await (await event.value).save_as(
+                    self.directory / (uuid.uuid4().hex + ".txt")
+                )
+                return {"value": result}
+            except Exception:
+                if ctx.pages:
+                    await ctx.pages[0].screenshot(
+                        path=self.directory / (uuid.uuid4().hex + ".png")
+                    )
+                raise
+            finally:
+                await ctx.close()

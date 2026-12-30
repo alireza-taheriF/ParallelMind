@@ -1,0 +1,42 @@
+ 1 slots 0.05s active ['0'] completed 0
+ 1 slots 0.10s active ['0'] completed 0
+ 1 slots 0.15s active ['1'] completed 1
+ 1 slots 0.20s active ['1'] completed 1
+ 1 slots 0.25s active ['1'] completed 1
+ 1 slots 0.31s active ['10'] completed 2
+ 1 slots 0.36s active ['10'] completed 2
+ 1 slots 0.41s active ['10'] completed 2
+ 1 slots 0.46s active ['11'] completed 3
+ 1 slots 0.51s active ['11'] completed 3
+ 1 slots 0.56s active ['11'] completed 3
+ 1 slots 0.61s active ['2'] completed 4
+ 1 slots 0.66s active ['2'] completed 4
+ 1 slots 0.71s active ['2'] completed 4
+ 1 slots 0.76s active ['3'] completed 5
+ 1 slots 0.81s active ['3'] completed 5
+ 1 slots 0.87s active ['3'] completed 5
+ 1 slots 0.92s active ['4'] completed 6
+ 1 slots 0.97s active ['4'] completed 6
+ 1 slots 1.02s active ['4'] completed 6
+ 1 slots 1.08s active ['5'] completed 7
+ 1 slots 1.13s active ['5'] completed 7
+ 1 slots 1.18s active ['5'] completed 7
+ 1 slots 1.23s active ['6'] completed 8
+ 1 slots 1.28s active ['6'] completed 8
+ 1 slots 1.33s active ['6'] completed 8
+ 1 slots 1.38s active ['7'] completed 9
+ 1 slots 1.43s active ['7'] completed 9
+ 1 slots 1.48s active ['8'] completed 10
+ 1 slots 1.53s active ['8'] completed 10
+ 1 slots 1.58s active ['8'] completed 10
+ 1 slots 1.63s active ['8'] completed 10
+ 1 slots 1.68s active ['9'] completed 11
+ 1 slots 1.73s active ['9'] completed 11
+ 1 slots 1.78s active [] completed 12
+ 8 slots 0.05s active ['0', '1', '10', '11'] completed 0
+ 8 slots 0.10s active ['0', '1', '10', '11'] completed 0
+ 8 slots 0.15s active ['11', '2', '3', '4', '5', '6'] completed 3
+ 8 slots 0.20s active ['2', '3', '4', '5', '6', '7', '8', '9'] completed 4
+ 8 slots 0.25s active ['2', '4', '5', '6', '7', '8', '9'] completed 5
+ 8 slots 0.30s active ['5', '7', '8'] completed 9
+ 8 slots 0.36s active [] completed 12

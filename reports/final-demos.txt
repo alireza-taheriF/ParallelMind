@@ -1,0 +1,7 @@
+{'id': 'e39526ba5e0a4466980a522edb2d6d7e', 'state': 'finished', 'completed': 1000, 'errors': {}, 'queue': 0, 'active': 0, 'peak': 13, 'limit': 13, 'hits': 0, 'per_sec': 2065.4389767611497} {'cpu': 70.0, 'available': 9462280192, 'rss': 54837248, 'browser_rss': 326991872}
+{'id': '0d98f31b704342289cb24053481bd821', 'state': 'finished', 'completed': 6, 'errors': {}, 'queue': 0, 'active': 0, 'peak': 5, 'limit': 6, 'hits': 0, 'per_sec': 237.3913632829917} {'cpu': 66.7, 'available': 9462304768, 'rss': 55197696, 'browser_rss': 326991872}
+{'id': 'c8b5ac12cf804324b3520d2e6d635115', 'state': 'finished', 'completed': 4, 'errors': {}, 'queue': 0, 'active': 0, 'peak': 4, 'limit': 6, 'hits': 0, 'per_sec': 33.065180505828856} {'cpu': 50.0, 'available': 9458487296, 'rss': 59170816, 'browser_rss': 326991872}
+{'id': 'fe35811cea014dc2a6283f46b6a2a616', 'state': 'finished', 'completed': 4, 'errors': {}, 'queue': 0, 'active': 0, 'peak': 4, 'limit': 10, 'hits': 0, 'per_sec': 0.7972218241671599} {'cpu': 100.0, 'available': 9190592512, 'rss': 59609088, 'browser_rss': 405782528}
+{'id': '96777a7309764d12ba6e0b995fa27226', 'state': 'finished', 'completed': 11, 'errors': {}, 'queue': 0, 'active': 0, 'peak': 6, 'limit': 4, 'hits': 0, 'per_sec': 2.738352908124226} {'cpu': 55.0, 'available': 9141940224, 'rss': 59838464, 'browser_rss': 398049280}
+restored 3
+resumed {'id': 'f4785d94590b4a1d8703cc853e4bc2fd', 'state': 'finished', 'completed': 10, 'errors': {}, 'queue': 0, 'active': 0, 'peak': 1, 'limit': 1, 'hits': 0, 'per_sec': 66.2300214077564}
