@@ -327,3 +327,51 @@ def test_early_stop_guard():
         Workflow(
             sources=[dict(name="input", items=[])], ranking={"price": 1}, stop_after=2
         )
+
+
+@pytest.mark.asyncio
+async def test_paced_shortlist(monkeypatch):
+    from collections import Counter
+
+    from parallelmind.boards import HOST, verify
+    from parallelmind.profile import Profile
+
+    sleep = asyncio.sleep
+    intervals = []
+
+    async def paced(seconds):
+        intervals.append(seconds)
+        await sleep(0)
+
+    class Mock:
+        width = 2
+        active = peak = 0
+
+        async def get(self, url):
+            if url.endswith("robots.txt"):
+                return b"User-agent: *\nDisallow: /skip", False
+            self.active += 1
+            self.peak = max(self.active, self.peak)
+            await sleep(0.002)
+            self.active -= 1
+            return b"Engineer apply", False
+
+    monkeypatch.setattr(asyncio, "sleep", paced)
+    net = Mock()
+    rows = [dict(url=HOST + "/" + i, title="Engineer") for i in ["a", "b", "c", "skip"]]
+    stats = Counter()
+    await verify(net, rows, Profile(), stats)
+    assert intervals == [1, 1, 1] and stats["verified"] == 3 and net.peak == 2
+
+
+@pytest.mark.asyncio
+async def test_host_routes():
+    from parallelmind.diagnostics import detect
+
+    async def read():
+        await asyncio.sleep(0.005)
+        return True
+
+    assert (await detect())["mode"] == "INSTRUCTION_ONLY"
+    assert (await detect(native=read))["mode"] == "SEQUENTIAL_FALLBACK"
+    assert (await detect(native=read, parallel=True))["mode"] == "HOST_NATIVE"

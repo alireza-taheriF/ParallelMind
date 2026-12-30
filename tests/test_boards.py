@@ -2,8 +2,15 @@ import asyncio
 import runpy
 from pathlib import Path
 
-trial = runpy.run_path(str(Path(__file__).resolve().parents[1] / "skills" /
-                           "parallelmind" / "scripts" / "boards.py"))["trial"]
+trial = runpy.run_path(
+    str(
+        Path(__file__).resolve().parents[1]
+        / "skills"
+        / "parallelmind"
+        / "scripts"
+        / "boards.py"
+    )
+)["trial"]
 
 
 def test_matching_boards():

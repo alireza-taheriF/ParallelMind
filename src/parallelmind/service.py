@@ -59,9 +59,14 @@ def page(r, offset=0, limit=10):
 
 def tools(engine):
     jobs = {}
+    mission_slots = asyncio.Semaphore(4)
 
     async def run_mission(mission: dict):
         """Run a complete bounded source/transform/rank workflow and return compact results."""
+        async with mission_slots:
+            return await invoke(mission)
+
+    async def invoke(mission):
         from .workflow import run_mission
 
         if "workflow" in mission:

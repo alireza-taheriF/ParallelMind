@@ -1,6 +1,8 @@
 """Paired numeric cache trials with a fresh engine per pair."""
 
-import asyncio, json
+import asyncio
+import json
+
 from parallelmind import Engine
 from parallelmind.bench import trial
 

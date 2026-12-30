@@ -11,7 +11,7 @@ from html.parser import HTMLParser
 from itertools import islice
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 def normalize(value):
@@ -99,6 +99,35 @@ class Op(BaseModel):
     k: int = Field(10, ge=1, le=10000)
     descending: bool = True
     retries: int = Field(0, ge=0, le=4)
+
+    @model_validator(mode="after")
+    def supported_method(self):
+        if self.op in ("reduce", "aggregate") and self.method not in (
+            "sum",
+            "count",
+            "min",
+            "max",
+        ):
+            raise ValueError("select a reduction method")
+        if self.op == "filter" and self.method not in (
+            "normalize",
+            "exact",
+            "contains",
+            "eligibility",
+            "gte",
+        ):
+            raise ValueError("invalid filter")
+        if self.op in ("map", "transform") and self.method not in (
+            "normalize",
+            "html",
+            "date",
+            "eligibility",
+            "exact",
+            "fuzzy",
+            "score",
+        ):
+            raise ValueError("invalid transform")
+        return self
 
 
 def apply(row, o):

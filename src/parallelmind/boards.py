@@ -3,6 +3,7 @@
 import asyncio
 import json
 import re
+import time
 from collections import Counter
 from urllib.robotparser import RobotFileParser
 
@@ -96,32 +97,53 @@ async def verify(net, rows, p, stats):
     rate = robot.request_rate("ParallelMind")
     if rate:
         interval = max(interval, rate.seconds / max(1, rate.requests))
-    for row in rows:
-        link = row["url"]
-        if not link or not robot.can_fetch("ParallelMind", link):
-            continue
-        with p.span("pacing"):
-            await asyncio.sleep(interval)
+    # A crawl-delay or request-rate policy gets the stricter serial path.
+    width = (
+        1
+        if rate or robot.crawl_delay("ParallelMind") is not None
+        else min(net.width, 2)
+    )
+    stop = asyncio.Event()
+
+    async def one(row, lane):
+        stats["page_attempts"] += 1
+        started = time.perf_counter()
         try:
-            stats["page_attempts"] += 1
-            with p.span("application_http"):
-                body, _ = await net.get(link)
+            body, _ = await net.get(row["url"])
             p.bytes += len(body)
             page = normalize(body.decode())
             if "no longer available" in page or "no longer accepting" in page:
                 row["expired"] = True
-                continue
-            if "apply" in page and normalize(row["title"]) in page:
+            elif "apply" in page and normalize(row["title"]) in page:
                 row["verified"] = True
                 stats["verified"] += 1
         except Blocked as exc:
             stats[safe_error(exc)] += 1
             if str(exc) in ("rate_limited", "cooldown"):
-                break
+                stop.set()
             if str(exc) in ("http_404", "http_410"):
                 row["expired"] = True
         except Exception as exc:
             stats[safe_error(exc)] += 1
+        finally:
+            p.emit("application_http", started, lane=lane, kind="work")
+
+    pending = set()
+    async with asyncio.TaskGroup() as group:
+        for i, row in enumerate(rows):
+            if not row["url"] or not robot.can_fetch("ParallelMind", row["url"]):
+                continue
+            if len(pending) >= width:
+                _, pending = await asyncio.wait(
+                    pending, return_when=asyncio.FIRST_COMPLETED
+                )
+            if stop.is_set():
+                break
+            with p.span("pacing"):
+                await asyncio.sleep(interval)
+            if stop.is_set():
+                break
+            pending.add(group.create_task(one(row, i + 3)))
 
 
 async def discover(profile, check=False, proxy=False, trace=None, engine=None):

@@ -57,6 +57,8 @@ class Workflow(Strict):
     def validate_ops(self):
         if len(set(s.name for s in self.sources)) != len(self.sources):
             raise ValueError("duplicate source")
+        if sum(len(s.items or []) for s in self.sources) > 100000:
+            raise ValueError("inline row limit")
         if self.stop_after and (
             self.ranking
             or any(
