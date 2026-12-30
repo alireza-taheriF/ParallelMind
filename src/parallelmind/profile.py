@@ -1,9 +1,13 @@
 """Process-local timings. Do not put payloads, URLs or user keys in traces."""
 
-import time, os, tempfile, json
-from contextlib import contextmanager
+import json
+import os
+import tempfile
+import time
 from collections import Counter
+from contextlib import contextmanager
 from pathlib import Path
+
 import psutil
 
 

@@ -77,6 +77,14 @@ def entry():
     p.add_argument(
         "--trace", default="trace.json", help="Chrome trace destination for profile"
     )
+    p.add_argument(
+        "--trust-env",
+        action="store_true",
+        help="Honor authorized proxy and CA environment settings",
+    )
+    p.add_argument(
+        "--artifacts", type=Path, help="Trusted existing private output directory"
+    )
     a = p.parse_args()
     d = Path(os.getenv("PM_HOME", str(Path.home() / ".parallelmind")))
     d.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -84,6 +92,8 @@ def entry():
         d / "history.db",
         dict(v.split("=", 1) for v in a.file),
         dict(v.split("=", 1) for v in a.url),
+        trust_env=a.trust_env,
+        artifacts=a.artifacts,
     )
     c = a.command
     if c == "demo":
@@ -95,7 +105,7 @@ def entry():
 
         return uvicorn.run(app(e, os.environ["PM_TOKEN"]), host="127.0.0.1", port=8765)
     if c in ("doctor", "capabilities"):
-        from . import __version__, DEPENDENCIES_S
+        from . import DEPENDENCIES_S, __version__
 
         test = Engine().create(
             Mission(
@@ -131,9 +141,23 @@ def entry():
         path = a.mission if c == "resume" else a.arg
         if not path:
             p.error("provide a mission JSON path or -")
-        m = Mission.model_validate_json(
-            sys.stdin.read() if path == "-" else Path(path).read_text()
-        )
+        spec = json.loads(sys.stdin.read() if path == "-" else Path(path).read_text())
+        if "sources" in spec:
+            from .workflow import Workflow, explain, run_mission
+
+            if c == "resume":
+                p.error("only task graphs support resume")
+            print(
+                json.dumps(
+                    explain(Workflow.model_validate(spec))
+                    if c in ("plan", "explain")
+                    else asyncio.run(
+                        run_mission(e, spec, trace=a.trace if c == "profile" else None)
+                    )
+                )
+            )
+            return
+        m = Mission.model_validate(spec)
         if c in ("plan", "explain"):
             result = e.plan(m)
         else:

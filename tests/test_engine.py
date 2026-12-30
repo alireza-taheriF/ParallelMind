@@ -120,7 +120,7 @@ async def test_mcp(tmp_path):
         ClientSession(*streams) as client,
     ):
         await client.initialize()
-        assert len((await client.list_tools()).tools) == 12
+        assert len((await client.list_tools()).tools) == 13
         for name, args in [
             ("execute", dict(mission={"tasks": [{"id": "a"}]})),
             ("history", {}),

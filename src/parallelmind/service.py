@@ -60,8 +60,17 @@ def page(r, offset=0, limit=10):
 def tools(engine):
     jobs = {}
 
+    async def run_mission(mission: dict):
+        """Run a complete bounded source/transform/rank workflow and return compact results."""
+        from .workflow import run_mission
+
+        return await run_mission(engine, mission)
+
     def capabilities():
+        from .workflow import Workflow
+
         return dict(
+            workflow=Workflow.model_json_schema(),
             types=engine.kinds(),
             mode="FULL_RUNTIME",
             effects=["read"],
@@ -142,6 +151,7 @@ def tools(engine):
 
     return dict(
         capabilities=capabilities,
+        run_mission=run_mission,
         plan=plan,
         submit=submit,
         execute=execute,

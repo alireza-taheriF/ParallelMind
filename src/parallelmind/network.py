@@ -1,0 +1,121 @@
+"""Trusted exact endpoints only. No URL can be supplied by a record."""
+
+import asyncio
+import email.utils
+import time
+from collections import OrderedDict
+from contextlib import asynccontextmanager
+
+import httpx
+
+
+class Blocked(PermissionError):
+    pass
+
+
+class Network:
+    def __init__(self, trust_env=False, slots=8, per_domain=2, limit=8000000):
+        if min(slots, per_domain, limit) < 1:
+            raise ValueError()
+        self.env = trust_env
+        self.sem = asyncio.Semaphore(slots)
+        self.width = per_domain
+        self.domains = {}
+        self.until = {}
+        self.errors = {}
+        self.cache = OrderedDict()
+        self.client = None
+        self.limit = limit
+        self.refs = 0
+
+    @asynccontextmanager
+    async def session(self):
+        if self.client is None:
+            self.client = httpx.AsyncClient(
+                timeout=httpx.Timeout(15, connect=6),
+                trust_env=self.env,
+                follow_redirects=False,
+            )
+        self.refs += 1
+        try:
+            yield self
+        finally:
+            self.refs -= 1
+            if not self.refs:
+                c, self.client = self.client, None
+                await c.aclose()
+
+    async def get(self, url, conditional=False, cap=None):
+        u = httpx.URL(url)
+        if u.scheme not in ("https", "http") or not u.host or u.userinfo or u.fragment:
+            raise Blocked("invalid_destination")
+        host = u.host
+        async with (
+            self.domains.setdefault(host, asyncio.Semaphore(self.width)),
+            self.sem,
+        ):
+            if self.until.get(host, 0) > time.monotonic():
+                raise Blocked("cooldown")
+            headers = {}
+            cached = self.cache.get(url) if conditional else None
+            if cached:
+                headers = cached[0]
+            try:
+                async with self.client.stream("GET", u, headers=headers) as r:
+                    if r.status_code == 429:
+                        value = r.headers.get("Retry-After", "60")
+                        try:
+                            delay = (
+                                int(value)
+                                if value.isdigit()
+                                else email.utils.parsedate_to_datetime(
+                                    value
+                                ).timestamp()
+                                - time.time()
+                            )
+                        except (ValueError, TypeError, OverflowError):
+                            delay = 60
+                        self.until[host] = max(
+                            self.until.get(host, 0), time.monotonic() + max(1, delay)
+                        )
+                        raise Blocked("rate_limited")
+                    if r.status_code == 304 and cached:
+                        return cached[1], True
+                    if r.is_redirect:
+                        raise Blocked("redirect_denied")
+                    if 400 <= r.status_code < 500:
+                        raise Blocked("http_" + str(r.status_code))
+                    r.raise_for_status()
+                    b = bytearray()
+                    async for chunk in r.aiter_bytes(chunk_size=65536):
+                        b.extend(chunk)
+                        if len(b) > min(cap or self.limit, self.limit):
+                            raise Blocked("body_limit")
+                    data = bytes(b)
+                    self.errors[host] = 0
+                    if conditional:
+                        policy = r.headers.get("cache-control", "").lower()
+                        self.cache.pop(url, None)
+                        validators = {
+                            k: r.headers[v]
+                            for k, v in [
+                                ("If-None-Match", "etag"),
+                                ("If-Modified-Since", "last-modified"),
+                            ]
+                            if v in r.headers
+                        }
+                        if (
+                            validators
+                            and not any(x in policy for x in ["no-store", "private"])
+                            and "vary" not in r.headers
+                            and "set-cookie" not in r.headers
+                        ):
+                            self.cache[url] = validators, data
+                            if len(self.cache) > 8:
+                                self.cache.popitem(last=False)
+                    return data, False
+            except httpx.HTTPError:
+                self.errors[host] = self.errors.get(host, 0) + 1
+                if self.errors[host] >= 3:
+                    self.until[host] = time.monotonic() + 30
+                raise
