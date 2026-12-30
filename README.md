@@ -1,90 +1,70 @@
-# ParallelMind
+<p align="center"><a href="README.md">English</a>　·　<a href="README.fa.md">فارسی</a>　·　<a href="README.zh-CN.md">简体中文</a></p>
 
-**Parallel execution for tool-calling agents** · Python 3.11+ · MIT · v0.1.0
+![ParallelMind](docs/parallelmind.svg)
 
-ParallelMind runs a graph of independent operations under a host agent's control. The host selects the work, grants access and interprets results. One runtime handles scheduling, retries, validation and progress reporting. Local operation requires no model account.
+<p align="center">
+<a href="https://github.com/alireza-taheriF/ParallelMind/actions/workflows/test.yml"><img src="https://github.com/alireza-taheriF/ParallelMind/actions/workflows/test.yml/badge.svg?branch=main" alt="CI"></a>
+<a href="https://github.com/alireza-taheriF/ParallelMind/releases/latest"><img src="https://img.shields.io/github/v/release/alireza-taheriF/ParallelMind?color=755ce0" alt="Release"></a>
+<a href="pyproject.toml"><img src="https://img.shields.io/badge/Python-3.11%2B-3776ab" alt="Python 3.11+"></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-1b907c" alt="MIT"></a>
+</p>
 
-[Quick start](#watch-concurrent-work) · [Architecture](docs/architecture.md) · [Integrations](docs/integration.md) · [Benchmarks](reports/results.md) · [راهنمای فارسی](docs/fa.md)
+# Why should one slow task hold up the other eleven?
 
-## Architecture
+Your agent decides what to do. **ParallelMind runs independent tasks together** and starts each dependent step when its inputs are ready. Try it locally with no API key or model account.
 
-```mermaid
-flowchart TD
-  H[Host agent] --> S[Skill instructions]
-  S --> A[CLI · MCP · HTTP]
-  H --> P[Python SDK]
-  A --> E[Engine and permission checks]
-  P --> E
-  E --> G[Validated task graph]
-  G --> Q[Priority queue and adaptive admission]
-  Q --> I[Async I/O and browser contexts]
-  Q --> T[File parsing threads]
-  Q --> C[CPU process pool]
-  I & T & C --> V[Validate outputs]
-  V --> D[(SQLite timings and checkpoints)]
-  V --> R[Incremental results]
-  V -->|release dependencies| Q
+> **12 timers, one recorded run.** One slot took **1.78 s**. With up to eight slots, all twelve finished in **0.36 s**. [Inspect the terminal log](reports/live.txt) or try the same experiment below.
+
+## Watch it run
+
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and Git, then run these four commands.
+
+```sh
+git clone https://github.com/alireza-taheriF/ParallelMind.git
+cd ParallelMind
+uv sync --locked
+uv run parallelmind demo
 ```
 
-In [mission.json](mission.json), both producers can run at once. The third task waits for both values and validates the sorted list.
+Watch the active IDs. At 0.20 seconds in the recorded parallel run, four tasks had already finished while eight were still in flight.
+
+```text
+8 slots 0.20s active ['2', '3', '4', '5', '6', '7', '8', '9'] completed 4
+8 slots 0.36s active [] completed 12
+```
+
+## Connect your agent
+
+| Start here | What you get |
+|---|---|
+| [MCP](docs/integration.md) | 12 tools over stdio. Submit a graph, track progress, page through results or cancel. Tested with the official Python client. |
+| [Full skill](https://github.com/alireza-taheriF/ParallelMind/releases/download/v0.1.0/parallelmind.zip) · [Lite](https://github.com/alireza-taheriF/ParallelMind/releases/download/v0.1.0/parallelmind-lite.zip) | Bundled Python runtime or instructions only. See [host setup](docs/integration.md) for ChatGPT, Codex, Claude Code and Gemini CLI. |
+| [CLI](skills/parallelmind/references/tasks.md) · [HTTP](docs/integration.md) | Run JSON missions locally or use the optional bearer-authenticated loopback service. |
+
+For MCP clients that accept this configuration, replace the path with your clone's absolute path. Start with `parallelmind_capabilities`. Host-specific skill installation and ChatGPT Dot support remain unverified.
+
+```json
+{
+  "mcpServers": {
+    "parallelmind": {
+      "command": "uv",
+      "args": ["--directory", "/absolute/path/to/ParallelMind", "run", "parallelmind", "mcp"]
+    }
+  }
+}
+```
+
+## Build your first task graph
+
+Save this as `example.py` in the project root and run `uv run python example.py`. A file reader and a CPU worker can start together. The final task checks that both returned successfully.
 
 ```mermaid
 flowchart LR
-  A["a · value 2"] --> R[rank · sort]
-  B["b · value 1"] --> R
-  R --> V["Expected output [1, 2]"]
+  A[README.md] --> B[document]
+  C[500000] --> D[cpu]
+  B --> E[count = 2]
+  D --> E
 ```
-
-## Integration status
-
-| Interface | Evidence |
-|---|---|
-| Python SDK and JSON CLI | Local execution and validation |
-| MCP over stdio | Official Python client tested against the 12-tool server |
-| Authenticated HTTP | In-process bearer authentication tests |
-| ChatGPT, Codex, Claude Code, Gemini CLI | Skill packages and documented setup, host installation unverified |
-| ChatGPT Dot | No verified dedicated installation mechanism |
-| Other tool callers and local models | SDK or MCP integration path, model-specific behavior untested |
-
-## Performance
-
-Three trials per configuration on Linux x86-64 with Python 3.12.14. The workload uses independent one-millisecond timers. Speedups are medians of paired ratios relative to serial execution.
-
-| Mode | 1,000 tasks | Speedup | 10,000 tasks | Speedup |
-|---|---:|---:|---:|---:|
-| Sequential | 1.2767 s | 1.00× | 13.5031 s | 1.00× |
-| Fixed, 16 slots | 0.1240 s | 10.29× | 1.3175 s | 9.98× |
-| Adaptive | 0.1969 s | 6.57× | 1.5678 s | 8.37× |
-| Adaptive with streaming | 0.1964 s | 6.58× | 1.7975 s | 7.30× |
-| Cold cache | 0.2266 s | 5.66× | 2.0166 s | 6.71× |
-| Warm cache | 0.0564 s | 22.62× | 0.6996 s | 19.33× |
-
-At 1,000 tasks, streaming reduced median time to first consumed result from 196.48 ms to 7.01 ms. Warm cache hits skip the wait. Real workloads depend on CPU pressure, network latency and provider limits.
-
-![Measured throughput](reports/performance.svg)
-
-[72 raw trials](reports/raw.jsonl) · [Experimental design](docs/evaluation.md)
-
-## Watch concurrent work
-
-Install uv and Python 3.11 or newer. In the extracted source directory run
-
-```sh
-uv sync
-uv run parallelmind doctor
-uv run parallelmind demo
-uv run parallelmind plan mission.json
-uv run parallelmind run mission.json
-uv run parallelmind status
-uv run parallelmind benchmark --tasks 1000
-uv run pytest -q
-```
-
-The demo prints active IDs every 50 ms. The included [terminal capture](reports/live.txt) shows 12 timer operations first in one slot and then with up to eight slots. The sample mission sorts outputs from independent producers. Use run - for standard input. Resume with `uv run parallelmind resume MISSION_ID --mission mission.json` and the identical original input. Numeric checkpoint coverage is described in [architecture](docs/architecture.md).
-
-For a minimal environment install the wheel with pip. Add the all extra for MCP, HTTP, spreadsheets and browser support. Run `uv run python package.py` to generate a wheel, source ZIP and both skill packages from this tree.
-
-## SDK
 
 ```python
 import asyncio
@@ -102,34 +82,64 @@ if __name__ == "__main__":
     asyncio.run(main())
 ```
 
-For CLI reads configure exact aliases with --file paper=README.md or --url feed=https://example.org/path in the trusted launcher. Never accept those flags from mission content. See [input reference](skills/parallelmind/references/tasks.md). Use `uv run parallelmind mcp` for stdio or see the [compatibility matrix and installation guide](docs/integration.md) for ChatGPT, Dot, other hosts and HTTP. [راهنمای فارسی](docs/fa.md)
+## Try a real workflow
 
-## Reproduce the demonstrations
+- [Local suite](examples/demos.py) — count words in 1,000 documents, inspect CSV and Excel files, fill four isolated browser forms on a local site, and resume an interrupted run. [Recorded results](reports/final-demos.txt)
+- [Job discovery](examples/jobs/discover.py) — customize [keywords](examples/jobs/profile.json), check two public Greenhouse boards, deduplicate and export JSON, CSV and XLSX. Review site terms first. Remote eligibility and availability require confirmation. No applications are sent.
 
 ```sh
 uv run playwright install chromium
 uv run python examples/demos.py
 uv run python examples/jobs/discover.py
+```
+
+## When does parallelism help?
+
+Each task waited for a 1 ms timer and returned its index. The table shows median elapsed time over three trials on Linux x86-64 with Python 3.12.14. Fixed concurrency won on these uniform waits. Streaming delivered the first result to the consumer earlier.
+
+| Mode | 1,000 tasks | 10,000 tasks |
+|---|---:|---:|
+| Sequential | 1.2767 s | 13.5031 s |
+| Fixed (16 slots) | **0.1240 s** | **1.3175 s** |
+| Adaptive | 0.1969 s | 1.5678 s |
+| Adaptive + streaming | 0.1964 s | 1.7975 s |
+
+At 1,000 tasks, streaming cut time to first consumed result from **196.48 ms to 7.01 ms**. These numbers measure local timers. Real sites impose their own latency and rate limits. [All 72 trials](reports/raw.jsonl) · [Charts and cache results](reports/results.md) · [Method](docs/evaluation.md)
+
+## Under the hood
+
+```mermaid
+flowchart TD
+  A[SDK · CLI · MCP · HTTP] --> B[Engine]
+  B --> C[Graph validation]
+  C --> D[Priority queue]
+  D --> E[Async I/O · Playwright]
+  D --> F[Threads · Processes]
+  E --> G[Output validation]
+  F --> G
+  G --> H[(SQLite)]
+  G --> I[Results]
+  G -->|Ready dependencies| D
+```
+
+**Experimental, single-user runtime.** Configure trusted file and URL aliases in the launcher. Keep secrets out of missions. Only eligible numeric checkpoints survive restarts. Other reads may repeat. Cancellation may leave a worker finishing its current operation. Browser demos use a controlled site. Windows and Apple Silicon remain unverified. [Architecture and safety](docs/architecture.md)
+
+<details>
+<summary>Run the tests and reproduce the benchmark</summary>
+
+```sh
+uv run parallelmind doctor
+uv run parallelmind plan mission.json
+uv run parallelmind run mission.json
+uv run parallelmind status
+uv run pytest -q
+uv run parallelmind benchmark --tasks 1000
 uv run python -m parallelmind.bench > reports/raw.jsonl
 uv run python benchmarks/report.py
 ```
 
-Use an installed chromium on PATH or install Playwright's browser and its OS dependencies. The local suite creates temporary fixtures for 1000 documents, three CSV and three Excel files, four loopback endpoints, four independent browser contexts, mixed CPU and I/O work, and cancellation with recovery. See [recorded runs](reports/final-demos.txt). Browser screenshots and downloads have the same lifetime as the temporary folder.
+</details>
 
-The separate job plugin contacts the public Anthropic and Scale AI Greenhouse boards. Review their terms and access policy before running. Change examples/jobs/profile.json for title keywords and a positive limit up to 1000. Two reads feed a bounded pipeline with case-insensitive title matching and a remote location check. It checks canonical board links against robots rules, requests pages at most once a second, requires HTTP 200 and an apply marker, and rejects an explicit closure message. It deduplicates by URL or company/title/location and ranks the first qualifying set by keyword count. It skips custom domains, redirects and jobs missing location evidence. It cannot confirm actual hiring status, residency eligibility or fully remote work. Missing fields stay empty. The [snapshot](reports/jobs/jobs.json) is time-specific and may reflect upstream caches. No applications or messages are sent.
+---
 
-## Evaluation
-
-[Measurements and chart](reports/results.md) · [Method, resources and research outline](docs/evaluation.md) · [Limitations and safety](docs/architecture.md)
-
-Run only in a trusted environment. Read the limitations before connecting new handlers. The release does not include a hosted service, desktop control, or a verified Dot installer.
-
-## Known limitations
-
-- Single-user operation with per-mission locks and memory estimates. Deploy only within trusted boundaries.
-- Recovery restores eligible numeric checkpoints. Other reads can repeat. Reconcile external writes with the host.
-- Cancellation cannot forcibly stop running threads or process functions.
-- Browser automation targets a controlled test site. General desktop automation is outside this release.
-- Performance on Apple Silicon and Windows remains unverified.
-
-See the [MIT license](LICENSE) and [release history](CHANGELOG.md).
+**What would you run in parallel?** [Share a workload](https://github.com/alireza-taheriF/ParallelMind/issues/new) with the task count, bottleneck and reproducible steps. Remove private data first. [MIT](LICENSE) · [Release notes](CHANGELOG.md)

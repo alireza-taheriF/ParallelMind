@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300">
+ <title>ParallelMind · Independent tasks converge on one result</title>
+ <defs>
+ <linearGradient id="night" x2="1" y2=".6"><stop stop-color="#11162b"/><stop offset="1" stop-color="#141034"/></linearGradient>
+ <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#424369"/></pattern>
+ </defs>
+ <rect width="1200" height="300" rx="20" fill="url(#night)"/>
+ <rect x="600" width="600" height="300" fill="url(#grid)"/>
+ <g transform="translate(0 0)" font-family="DejaVu Sans, sans-serif">
+ <text x="56" y="80" font-size="18" letter-spacing="3" fill="#87f5d4" font-weight="bold">PYTHON   /   MCP   /   CLI</text>
+ <text x="50" y="169" font-size="76" letter-spacing="-4" font-weight="bold" fill="white">Parallel<tspan fill="#90f5d5">Mind</tspan></text>
+ <text x="56" y="223" font-size="27" fill="#d0cdee">Parallel execution for AI agents</text>
+ <path d="M590 150H690M1000 150H1110" stroke="#9d91f9" stroke-width="5"/>
+ <path d="M645 150 C705 150 675 42 750 42 H930 C996 42 978 150 1040 150" stroke="#a9a1ff" stroke-width="4" fill="none"/><rect x="735" y="31" width="82" height="22" rx="11" fill="#a9a1ff"/><path d="M645 150 C705 150 675 96 750 96 H930 C996 96 978 150 1040 150" stroke="#77d2ff" stroke-width="4" fill="none"/><rect x="782" y="85" width="82" height="22" rx="11" fill="#77d2ff"/><path d="M645 150 C705 150 675 150 750 150 H930 C996 150 978 150 1040 150" stroke="#76f7cc" stroke-width="4" fill="none"/><rect x="829" y="139" width="82" height="22" rx="11" fill="#76f7cc"/><path d="M645 150 C705 150 675 204 750 204 H930 C996 204 978 150 1040 150" stroke="#77d2ff" stroke-width="4" fill="none"/><rect x="766" y="193" width="82" height="22" rx="11" fill="#77d2ff"/><path d="M645 150 C705 150 675 258 750 258 H930 C996 258 978 150 1040 150" stroke="#a9a1ff" stroke-width="4" fill="none"/><rect x="813" y="247" width="82" height="22" rx="11" fill="#a9a1ff"/><circle cx="590" cy="150" r="11" fill="#fff"/><circle cx="1110" cy="150" r="27" fill="#84f5cf"/><path d="M1097 150l9 9 17-18" stroke="#12132a" fill="none" stroke-width="6"/></g></svg>
