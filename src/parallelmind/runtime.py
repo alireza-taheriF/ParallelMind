@@ -13,6 +13,7 @@ from pathlib import Path
 
 import httpx
 import psutil
+from .profile import Profile
 
 from .core import Mission, Run, execute, graph, validate
 
@@ -97,6 +98,7 @@ class Engine:
         reason=None,
         tokens=0,
     ):
+        start = time.perf_counter()
         self.mem = Memory(path)
         self.files = files or {}
         self.urls = urls or {}
@@ -113,6 +115,7 @@ class Engine:
         self.semantic_match = None
         self.semantic_entries = []
         self.fallbacks = {}
+        self.init_s = time.perf_counter() - start
 
     def approve(self, tasks, callback):
         """Trusted SDK only. Bind one host callback to exact, terminal requests."""
@@ -258,8 +261,13 @@ class Engine:
         return await execute(t, p)
 
     def create(self, m, checkpoint=None):
-        self.plan(m)
-        return Job(self, m, checkpoint)
+        p = Profile()
+        with p.span("planning"):
+            self.plan(m)
+            job = Job(self, m, checkpoint)
+        job.profile = p
+        job.queued = {}
+        return job
 
 
 class Job(Run):
@@ -305,7 +313,42 @@ class Job(Run):
             and t.type not in self.engine.registry
         )
 
+    def enqueue(self, i):
+        self.queued[i] = time.perf_counter()
+        super().enqueue(i)
+
     async def one(self, t):
+        p = self.profile
+        start = time.perf_counter()
+        lane = id(asyncio.current_task()) % 1000000000
+        p.emit("queue", self.queued[t.id], start, lane)
+        stage = {
+            "fetch": "network",
+            "semantic": "model_callback",
+            "form": "browser",
+            "sort": "ranking",
+            "filter": "filtering",
+            "dedup": "deduplication",
+            "csv": "parsing",
+            "xlsx": "parsing",
+            "json": "parsing",
+            "document": "parsing",
+        }.get(t.type, "operation")
+        try:
+            result = await self.perform(t)
+            if "data" in result:
+                p.useful()
+                if t.type == "fetch":
+                    p.bytes += len(result["data"].get("text", "").encode())
+            return result
+        finally:
+            end = time.perf_counter()
+            p.emit(stage, start, end, lane, "work")
+            p.path[t.id] = (
+                end - start + max((p.path.get(i, 0) for i in t.deps), default=0)
+            )
+
+    async def perform(self, t):
         if t.deadline and time.time() >= t.deadline:
             return {"error": "TimeoutError"}
         if t.type == "approved":
@@ -347,6 +390,8 @@ class Job(Run):
             return r
 
     def finish(self, i, r):
+        self.profile.count["failed" if "error" in r else "successful"] += 1
+        self.profile.count["retries"] += r.get("retries", 0)
         super().finish(i, r)
         t = self.tasks[i]
         if "error" in r:
@@ -386,3 +431,9 @@ class Job(Run):
             return await super().run()
         finally:
             self.save()
+            self.profile.count["hits"] = self.hits
+            self.metrics = self.profile.report(self.m.workers)
+            self.metrics.update(
+                runtime_init_s=self.engine.init_s,
+                cache_hit_ratio=self.hits / max(1, len(self.results)),
+            )

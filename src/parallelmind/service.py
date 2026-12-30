@@ -35,6 +35,7 @@ def status(r):
         peak=r.peak,
         limit=r.limit,
         hits=r.hits,
+        profile=getattr(r, "metrics", None),
         per_sec=len(r.results) / max(0.001, time.monotonic() - r.started),
     )
 

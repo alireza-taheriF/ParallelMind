@@ -175,6 +175,7 @@ class Run:
         try:
             while len(self.results) < len(self.tasks) and ok < self.m.stop_after:
                 await self.gate.wait()
+                tick = time.perf_counter()
                 if self.changed:
                     self.rebuild()
                 blocked = []
@@ -194,6 +195,8 @@ class Run:
                 for item in blocked:
                     heapq.heappush(self.ready, item)
                 self.peak = max(self.peak, len(self.running))
+                if hasattr(self, "profile"):
+                    self.profile.emit("scheduler", tick)
                 if not self.running:
                     break
                 done, _ = await asyncio.wait(
