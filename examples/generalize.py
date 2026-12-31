@@ -50,7 +50,7 @@ async def main(root, url):
         book.active.append([i])
         book.save(f)
         files[key] = f
-    async with Browsers(url, root) as browser:
+    async with Browsers(url, root, slots=2, timeout_ms=30000) as browser:
         e = Engine(
             root / "memory.db",
             files,
@@ -60,9 +60,11 @@ async def main(root, url):
 
         async def check(name, tasks):
             start = time.perf_counter()
-            r = e.create(Mission(tasks=tasks))
+            r = e.create(Mission(tasks=tasks, workers=2 if name == "form" else 16))
             data = await r.run()
-            assert len(data) == len(tasks) and all("data" in x for x in data.values())
+            assert len(data) == len(tasks) and all(
+                "data" in x for x in data.values()
+            ), [x.get("error") for x in data.values() if "error" in x][:10]
             log(
                 name,
                 n=len(data),
@@ -72,6 +74,25 @@ async def main(root, url):
             )
             return data
 
+        import os
+
+        if os.getenv("PM_STRESS_LOCAL") == "1":
+            for kind, n in [("form", 100), ("fetch", 1000)]:
+                keys = [str(i) for i in range(n)]
+                e.urls.update({k: url + k for k in keys})
+                await check(
+                    kind,
+                    [
+                        Task(
+                            id=k,
+                            type=kind,
+                            timeout=120,
+                            input={"source": k} if kind == "fetch" else {"value": k},
+                            equals={"text" if kind == "fetch" else "value": k},
+                        )
+                        for k in keys
+                    ],
+                )
         await check(
             "documents",
             [
