@@ -4,6 +4,8 @@ import asyncio
 import logging
 import os
 import secrets
+import time
+from collections import deque
 from contextlib import asynccontextmanager, suppress
 from typing import Literal
 from uuid import UUID, uuid4
@@ -18,6 +20,7 @@ from psycopg.types.json import Jsonb
 from psycopg_pool import AsyncConnectionPool
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from parallelmind.batch import Batch, compute_batch, page
 from parallelmind.boards import discover
 
 LOG = logging.getLogger("pm.cloud")
@@ -26,7 +29,8 @@ LOG = logging.getLogger("pm.cloud")
 class Job(BaseModel):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
     request_key: UUID
-    kind: Literal["topk", "boards", "verify"]
+    kind: Literal["topk", "boards", "verify", "batch"]
+    batch: Batch | None = None
     values: list[int] = Field(default_factory=list, max_length=10000)
     k: int = Field(default=10, ge=1, le=100)
 
@@ -34,10 +38,24 @@ class Job(BaseModel):
     def check_inputs(self):
         if bool(self.values) != (self.kind == "topk"):
             raise ValueError("Only topk requires values")
+        if bool(self.batch) != (self.kind == "batch"):
+            raise ValueError("batch body required only for batch")
+        if self.batch and (
+            self.batch.top > 100
+            or self.batch.count > 100000
+            or len(self.batch.steps) > 6
+            or any(
+                step.method not in ("normalize", "gte", "exact", "contains")
+                for step in self.batch.steps
+            )
+        ):
+            raise ValueError("cloud batch limit")
         return self
 
 
 async def execute(spec):
+    if spec["kind"] == "batch":
+        return await compute_batch(spec["batch"])
     if spec["kind"] == "topk":
         numbers = set(spec["values"])
         return {
@@ -62,7 +80,10 @@ async def execute(spec):
 
 
 class Queue:
-    def __init__(self, dsn):
+    def __init__(self, dsn, retention=24, invited=False):
+        self.retention = retention
+        self.invited = invited
+        self.admissions = deque()
         self.pool = AsyncConnectionPool(
             dsn,
             min_size=1,
@@ -78,7 +99,7 @@ class Queue:
         )
 
     async def submit(self, job):
-        spec = job.model_dump(mode="json", exclude={"request_key"})
+        spec = job.model_dump(mode="json", exclude={"request_key"}, exclude_none=True)
         async with self.pool.connection() as db, db.transaction():
             await db.execute("select pg_advisory_xact_lock(503405)")
             row = await (
@@ -96,8 +117,23 @@ class Queue:
                     "select count(*) as n from pm_cloud.jobs where state in ('queued','running')"
                 )
             ).fetchone()
-            if count["n"] >= 50:
+            if self.invited:
+                now = time.monotonic()
+                while self.admissions and self.admissions[0] < now - 3600:
+                    self.admissions.popleft()
+                if len(self.admissions) >= 30:
+                    raise HTTPException(429, "hourly quota")
+                recent = await (
+                    await db.execute(
+                        "select count(*) n from pm_cloud.jobs where created>now()-interval '1 hour'"
+                    )
+                ).fetchone()
+                if recent["n"] >= 30:
+                    raise HTTPException(429, "hourly quota")
+            if count["n"] >= (4 if self.invited else 50):
                 raise HTTPException(429, "queue full")
+            if self.invited:
+                self.admissions.append(time.monotonic())
             return await (
                 await db.execute(
                     "insert into pm_cloud.jobs(id,request_key,spec) values (%s,%s,%s) returning id,state",
@@ -157,8 +193,11 @@ class Queue:
                 now = asyncio.get_running_loop().time()
                 if now >= next_cleanup:
                     async with self.pool.connection() as db:
-                        await db.execute("""delete from pm_cloud.jobs where
-                            state in ('done','cancelled','failed') and updated<now()-interval '24 hours'""")
+                        await db.execute(
+                            """delete from pm_cloud.jobs where
+                            state in ('done','cancelled','failed') and updated<now()-%s*interval '1 hour'""",
+                            (self.retention,),
+                        )
                     next_cleanup = now + 3600
                 wake.clear()
                 item = await self.claim()
@@ -177,10 +216,10 @@ class Queue:
                 await asyncio.sleep(5)
 
 
-def build(dsn, token, hostname):
+def build(dsn, token, hostname, *, invited=False, retention=24, network=True):
     if len(token) < 32 or not token.isascii():
         raise ValueError("Set a long random PM_TOKEN")
-    queue = Queue(dsn)
+    queue = Queue(dsn, retention, invited)
     wake = asyncio.Event()
     mcp = FastMCP(
         "ParallelMind Cloud",
@@ -195,13 +234,20 @@ def build(dsn, token, hostname):
 
     async def submit(mission: Job) -> dict:
         """Queue topk over integers or public boards/verify. Reuse the UUID on retries."""
+        if mission.kind == "batch" and not invited:
+            raise HTTPException(403, "batch disabled")
+        if mission.kind in ("boards", "verify") and not network:
+            raise HTTPException(403, "network disabled")
         response = await queue.submit(mission)
         wake.set()
         return response
 
     async def status(mission_id: UUID) -> dict:
         """Read mission state and any completed results."""
-        return await queue.read(mission_id)
+        row = await queue.read(mission_id)
+        if invited and row["result"] and "rows" in row["result"]:
+            row["result"] = {k: v for k, v in row["result"].items() if k != "rows"}
+        return row
 
     async def cancel(mission_id: UUID) -> dict:
         """Cancel queued work or discard any in-flight result."""
@@ -209,6 +255,65 @@ def build(dsn, token, hostname):
 
     for fn in (submit, status, cancel):
         mcp.tool(name="parallelmind_" + fn.__name__)(fn)
+    if invited:
+
+        @mcp.tool(name="parallelmind_capabilities")
+        async def capabilities() -> dict:
+            """Discover allowed mission kinds and limits."""
+            return dict(
+                kinds=["batch", "topk"] + (["boards", "verify"] if network else []),
+                max_count=100000,
+                retention_hours=retention,
+            )
+
+        @mcp.tool(name="parallelmind_results")
+        async def results(
+            mission_id: UUID, offset: int = 0, budget: int = 4096
+        ) -> dict:
+            """Read a compact retained batch page. Follow next until null."""
+            row = await queue.read(mission_id)
+            if row["result"] and "rows" in row["result"]:
+                return page(row["result"], str(mission_id), offset, budget)
+            return row
+
+        @mcp.tool(name="parallelmind_profile")
+        async def profile(mission_id: UUID) -> dict:
+            """Report execution metrics without row data."""
+            row = await status(mission_id)
+            result = row.pop("result") or {}
+            return dict(
+                row,
+                seconds=result.get("seconds"),
+                first_s=result.get("first_s"),
+                profile=result.get("profile"),
+                provider_tokens=None,
+            )
+
+        @mcp.tool(name="parallelmind_cache")
+        async def cache(mission_id: UUID, delete: bool = False) -> dict:
+            """Inspect retention or explicitly delete a terminal record and its idempotency key."""
+            if not delete:
+                return dict(retention_hours=retention)
+            async with queue.pool.connection() as db:
+                result = await db.execute(
+                    "delete from pm_cloud.jobs where id=%s and state in ('done','failed','cancelled')",
+                    (mission_id,),
+                )
+                return dict(deleted=bool(result.rowcount))
+
+        @mcp.tool(name="parallelmind_batch")
+        async def batch(request_key: UUID, spec: Batch) -> dict:
+            """Queue nested transformation, filtering and top-K selection."""
+            return await submit(Job(request_key=request_key, kind="batch", batch=spec))
+
+        @mcp.tool(name="parallelmind_jobs")
+        async def jobs(request_key: UUID, verify: bool = False) -> dict:
+            """Search both authorized Greenhouse boards. Optional paced page checks."""
+            return await submit(
+                Job(request_key=request_key, kind="verify" if verify else "boards")
+            )
+
+        mcp.tool(name="parallelmind_research")(jobs)
     transport = mcp.streamable_http_app()
 
     @asynccontextmanager
@@ -233,7 +338,7 @@ def build(dsn, token, hostname):
     from cloud.oauth import install
 
     base = "https://" + hostname
-    callback = os.getenv("PM_CALLBACK")
+    callback = None if invited else os.getenv("PM_CALLBACK")
     provider = install(app, queue.pool, base, token, callback) if callback else None
 
     @app.middleware("http")

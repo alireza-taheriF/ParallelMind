@@ -210,3 +210,113 @@ def test_oauth(db, monkeypatch):
         )
         assert c.post("/token", data=refresh).status_code == 200
         assert c.post("/token", data=refresh).status_code == 400
+
+
+def test_isolation(db, monkeypatch):
+    import json
+    from concurrent.futures import ThreadPoolExecutor
+
+    from cloud.isolated import isolated
+
+    for key in ["PM_TOKEN", "PM_CALLBACK", "PM_DATABASE_URL"]:
+        monkeypatch.delenv(key, raising=False)
+    accounts = []
+    for label in ("alpha", "beta"):
+        with psycopg.connect(DSN, autocommit=True) as conn:
+            conn.execute(f"create database {label}")
+            conn.execute(f"create role {label} login in role pm_cloud_worker")
+            conn.execute(f"revoke connect on database {label} from public")
+            conn.execute(f"grant connect on database {label} to {label}")
+        cfg = psycopg.conninfo.make_conninfo(DSN, dbname=label)
+        with psycopg.connect(cfg, autocommit=True) as conn:
+            conn.execute(
+                Path(__file__)
+                .with_name("schema.sql")
+                .read_text()
+                .replace("create role pm_cloud_worker nologin;", "")
+            )
+        accounts.append(
+            dict(
+                key=secrets.token_hex(32),
+                dsn=psycopg.conninfo.make_conninfo(cfg, user=label),
+            )
+        )
+    with pytest.raises(psycopg.OperationalError):
+        psycopg.connect(
+            psycopg.conninfo.make_conninfo(accounts[0]["dsn"], dbname="beta")
+        )
+    with TestClient(isolated(accounts, "testserver")) as client:
+
+        def headers(i):
+            return {
+                "authorization": "Bearer " + accounts[i]["key"],
+                "accept": "application/json, text/event-stream",
+            }
+
+        key = str(uuid4())
+
+        def submit(i):
+            res = client.post(
+                "/missions",
+                headers=headers(i),
+                json=dict(
+                    request_key=key,
+                    kind="batch",
+                    batch=dict(count=1000 + i, rank="value"),
+                ),
+            )
+            assert res.status_code == 202, res.text
+            return res.json()["id"]
+
+        with ThreadPoolExecutor(2) as executor:
+            ids = list(executor.map(submit, [0, 1]))
+        assert ids[0] != ids[1]
+
+        def call(i, name, **args):
+            return client.post(
+                "/mcp",
+                headers=headers(i),
+                json=dict(
+                    jsonrpc="2.0",
+                    id=1,
+                    method="tools/call",
+                    params=dict(name="parallelmind_" + name, arguments=args),
+                ),
+            ).json()["result"]
+
+        for i, job in enumerate(ids):
+            assert (
+                client.get("/missions/" + job, headers=headers(1 - i)).status_code
+                == 404
+            )
+            assert (
+                client.post(
+                    "/missions/" + job + "/cancel", headers=headers(1 - i)
+                ).status_code
+                == 404
+            )
+            for _ in range(50):
+                if (
+                    client.get("/missions/" + job, headers=headers(i)).json()["state"]
+                    == "done"
+                ):
+                    break
+                time.sleep(0.025)
+            assert call(1 - i, "results", mission_id=job)["isError"]
+            res = call(i, "results", mission_id=job)
+            assert json.loads(res["content"][0]["text"])["rows"][0]["value"] == 999 + i
+            assert not json.loads(
+                call(1 - i, "cache", mission_id=job, delete=True)["content"][0]["text"]
+            )["deleted"]
+            assert json.loads(
+                call(i, "cache", mission_id=job, delete=True)["content"][0]["text"]
+            )["deleted"]
+            assert client.get("/missions/" + job, headers=headers(i)).status_code == 404
+            assert (
+                client.post(
+                    "/missions",
+                    headers=headers(i),
+                    json=dict(request_key=key, kind="boards"),
+                ).status_code
+                == 403
+            )
