@@ -107,7 +107,7 @@ def entry():
     p.add_argument(
         "--compare-versions",
         action="store_true",
-        help="Benchmark pinned Git snapshots and v0.3 (full local Git history required)",
+        help="Benchmark pinned Git snapshots and current runtime (full local Git history required)",
     )
     p.add_argument(
         "--end-to-end",
@@ -151,6 +151,11 @@ def entry():
     p.add_argument(
         "--tokenizer", choices=["js"], help="use installed js-tiktoken o200k_base"
     )
+    p.add_argument(
+        "--share-reads",
+        action="store_true",
+        help="Coalesce identical public reads inside this single-user process",
+    )
     a = p.parse_args()
     d = Path(os.getenv("PM_HOME", str(Path.home() / ".parallelmind")))
     d.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -161,13 +166,17 @@ def entry():
         trust_env=a.trust_env,
         artifacts=a.artifacts,
     )
+    if a.share_reads:
+        from .reuse import Flights
+
+        e.network.flights = Flights()
     if a.boards:
         from .boards import enable
 
         enable(e, a.boards == "verify")
     c = a.command
-    from .local import call, start
     from .compiler import describe, execute_program
+    from .local import call, start
 
     if c == "start":
         return start(d, e, a.processes, a.policy)
@@ -184,6 +193,9 @@ def entry():
         if c in ("pause", "cancel", "resume", "results") and not a.arg:
             p.error("supply a mission id")
         print(json.dumps(call(d, c, **({"mission_id": a.arg} if a.arg else {}))))
+        return
+    if c == "status" and (d / "service.key").exists():
+        print(json.dumps(call(d, "memory")))
         return
     if c == "resources":
         from .policy import sample

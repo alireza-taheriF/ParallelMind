@@ -163,3 +163,88 @@ async def test_api_v4():
     finally:
         e.kernel.stop.set()
         await e.coordinator
+
+
+@pytest.mark.asyncio
+async def test_envelope_contracts():
+    from parallelmind import Engine, Program, execute_program
+    from parallelmind.compiler import describe
+
+    e = Engine()
+    spec = dict(
+        version=4,
+        objective="rank",
+        workflow=dict(
+            sources=[
+                dict(name="x", items=[dict(n=2, hidden="drop"), dict(n="invalid")])
+            ],
+            output_schema=dict(n="int"),
+        ),
+        input_schema=dict(n="int"),
+    )
+    result = await execute_program(e, spec)
+    assert result["results"] == [dict(n=2)] and result["summary"]["invalid"] == 1
+    with pytest.raises(ValueError):
+        await execute_program(e, dict(spec, failure="strict"))
+    with pytest.raises(ValueError):
+        Program.model_validate(dict(spec, shell="x"))
+    with pytest.raises(PermissionError):
+        describe(
+            dict(objective="x", graph=dict(tasks=[dict(id="x", effect="local")])), e
+        )
+    with pytest.raises(TimeoutError):
+        await execute_program(e, dict(spec, deadline=0))
+    graph = dict(
+        version=4,
+        objective="x",
+        graph=dict(tasks=[dict(id="a"), dict(id="b", deps=["a"])]),
+        outputs=["b"],
+    )
+    assert list((await execute_program(e, graph))["results"]) == ["b"]
+
+
+@pytest.mark.asyncio
+async def test_schedule_limits():
+    import time
+
+    from parallelmind import Kernel
+
+    k = Kernel(":memory:")
+    spec = dict(
+        objective="test",
+        iterate=dict(count=1, refresh_seconds=60, expires=time.time() + 100),
+    )
+    with pytest.raises(PermissionError):
+        k.submit(spec)
+    key = k.submit(spec, continuous=True)
+    await k.tick()
+    assert k.status(key)["state"] == "sleeping"
+    assert k.control(key, "cancel")["state"] == "cancelled"
+    other = k.submit(dict(objective="test", iterate=dict(count=100), deadline=0))
+    await k.tick()
+    assert k.status(other)["state"] == "expired"
+    k.db.close()
+
+
+def test_replay():
+    from parallelmind.lab.research import Constraints, replay
+
+    row = dict(
+        quality=1,
+        recall=1,
+        rss=10,
+        peak=2,
+        tokens=0,
+        errors=0,
+        state={},
+        policy="a",
+        seconds=1,
+        authorized=True,
+        rate_ok=True,
+    )
+    out = replay(
+        [row, dict(row, seconds=2), dict(row, authorized=False)],
+        Constraints(1, 1, 10, 2, 0),
+        (1, 1, 10, 1),
+    )
+    assert [r["pareto"] for r in out] == [True, False] and out[0]["reward"] == -2

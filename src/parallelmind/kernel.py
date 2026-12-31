@@ -58,6 +58,7 @@ class Kernel:
         self.peak = 0
         self.stop = asyncio.Event()
         self.completed = 0
+        self.waiters = {}
         self.started = time.monotonic()
 
     def submit(self, spec, *, continuous=False):
@@ -67,6 +68,9 @@ class Kernel:
             raise ValueError("durable submission requires iterate")
         if r.refresh_seconds and not continuous:
             raise PermissionError("explicit continuous opt-in required")
+        if p.min_results > r.count:
+            raise ValueError("minimum exceeds count")
+        p.limits.stage_tokens = {}
         p.objective = "numeric range"
         now = time.time()
         key = uuid.uuid4().hex
@@ -81,6 +85,33 @@ class Kernel:
                 (key, p.model_dump_json(), r.priority, now, end),
             )
         return key
+
+    def notify(self):
+        for key, event in list(self.waiters.items()):
+            if self.status(key)["state"] not in ("queued", "paused"):
+                event.set()
+
+    async def wait(self, key):
+        if key in self.waiters:
+            raise ValueError("already waiting")
+        event = self.waiters[key] = asyncio.Event()
+        try:
+            self.notify()
+            await event.wait()
+            return self.status(key)
+        except asyncio.CancelledError:
+            self.control(key, "cancel")
+            raise
+        finally:
+            self.waiters.pop(key, None)
+
+    def purge(self, older_than):
+        """Explicit retention for terminal states, measured from scheduling timestamp."""
+        with self.db:
+            return self.db.execute(
+                "delete from queue where status in ('finished','cancelled','expired','failed') and due<?",
+                (older_than,),
+            ).rowcount
 
     def status(self, key):
         row = self.db.execute("select * from queue where id=?", (key,)).fetchone()
@@ -113,6 +144,7 @@ class Kernel:
             )
         if key in self.active and action != "resume":
             self.active[key][1].cancel()
+        self.notify()
         return self.status(key)
 
     def snapshot(self):
@@ -188,6 +220,7 @@ class Kernel:
 
     def release(self, key, task):
         self.running -= self.active.pop(key)[0]
+        self.notify()
         if not task.cancelled():
             task.result()
 
@@ -248,6 +281,7 @@ class Kernel:
             self.running += width
             self.peak = max(self.peak, self.running)
             f.add_done_callback(lambda t, k=key: self.release(k, t))
+        self.notify()
         self.admission_s += time.monotonic() - tick
         if self.active:
             await asyncio.wait(

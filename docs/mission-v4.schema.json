@@ -1,0 +1,773 @@
+{
+  "$defs": {
+    "Budget": {
+      "additionalProperties": false,
+      "properties": {
+        "workers": {
+          "default": 8,
+          "maximum": 64,
+          "minimum": 1,
+          "title": "Workers",
+          "type": "integer"
+        },
+        "queue": {
+          "default": 32,
+          "maximum": 256,
+          "minimum": 1,
+          "title": "Queue",
+          "type": "integer"
+        },
+        "seconds": {
+          "default": 60,
+          "exclusiveMinimum": 0,
+          "maximum": 600,
+          "title": "Seconds",
+          "type": "number"
+        },
+        "review": {
+          "default": 0,
+          "maximum": 50,
+          "minimum": 0,
+          "title": "Review",
+          "type": "integer"
+        },
+        "tokens": {
+          "default": 0,
+          "maximum": 16000,
+          "minimum": 0,
+          "title": "Tokens",
+          "type": "integer"
+        }
+      },
+      "title": "Budget",
+      "type": "object"
+    },
+    "Limits": {
+      "additionalProperties": false,
+      "properties": {
+        "workers": {
+          "default": 16,
+          "maximum": 256,
+          "minimum": 1,
+          "title": "Workers",
+          "type": "integer"
+        },
+        "batch": {
+          "default": 128,
+          "maximum": 4096,
+          "minimum": 1,
+          "title": "Batch",
+          "type": "integer"
+        },
+        "tokens": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Tokens",
+          "type": "integer"
+        },
+        "stage_tokens": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Stage Tokens",
+          "type": "object"
+        },
+        "seconds": {
+          "default": 60,
+          "exclusiveMinimum": 0,
+          "maximum": 86400,
+          "title": "Seconds",
+          "type": "number"
+        }
+      },
+      "title": "Limits",
+      "type": "object"
+    },
+    "Mission": {
+      "additionalProperties": false,
+      "properties": {
+        "tasks": {
+          "items": {
+            "$ref": "#/$defs/Task"
+          },
+          "maxItems": 20000,
+          "minItems": 1,
+          "title": "Tasks",
+          "type": "array"
+        },
+        "workers": {
+          "default": 16,
+          "maximum": 64,
+          "minimum": 1,
+          "title": "Workers",
+          "type": "integer"
+        },
+        "adaptive": {
+          "default": true,
+          "title": "Adaptive",
+          "type": "boolean"
+        },
+        "strategy": {
+          "default": "hybrid",
+          "enum": [
+            "fixed",
+            "aimd",
+            "latency",
+            "throughput",
+            "resource",
+            "hybrid"
+          ],
+          "title": "Strategy",
+          "type": "string"
+        },
+        "memory_mb": {
+          "default": 2048,
+          "maximum": 4096,
+          "minimum": 1,
+          "title": "Memory Mb",
+          "type": "integer"
+        },
+        "stop_after": {
+          "default": 20000,
+          "minimum": 1,
+          "title": "Stop After",
+          "type": "integer"
+        },
+        "cache": {
+          "default": false,
+          "title": "Cache",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "tasks"
+      ],
+      "title": "Mission",
+      "type": "object"
+    },
+    "Op": {
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "enum": [
+            "flat_map",
+            "merge",
+            "normalize",
+            "compare",
+            "partition",
+            "window",
+            "sample",
+            "cache",
+            "rank",
+            "map",
+            "filter",
+            "reduce",
+            "batch",
+            "join",
+            "group_by",
+            "deduplicate",
+            "sort",
+            "top_k",
+            "validate",
+            "transform",
+            "fetch",
+            "extract",
+            "retry",
+            "checkpoint",
+            "aggregate"
+          ],
+          "title": "Op",
+          "type": "string"
+        },
+        "field": {
+          "default": "value",
+          "title": "Field",
+          "type": "string"
+        },
+        "as_field": {
+          "default": "value",
+          "title": "As Field",
+          "type": "string"
+        },
+        "fields": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Fields",
+          "type": "array"
+        },
+        "method": {
+          "default": "normalize",
+          "enum": [
+            "normalize",
+            "html",
+            "date",
+            "fuzzy",
+            "exact",
+            "score",
+            "eligibility",
+            "sum",
+            "count",
+            "min",
+            "max",
+            "contains",
+            "gte"
+          ],
+          "title": "Method",
+          "type": "string"
+        },
+        "value": {
+          "default": null,
+          "title": "Value"
+        },
+        "rules": {
+          "additionalProperties": true,
+          "default": {},
+          "title": "Rules",
+          "type": "object"
+        },
+        "weights": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "default": {},
+          "title": "Weights",
+          "type": "object"
+        },
+        "rows": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "maxItems": 10000,
+          "title": "Rows",
+          "type": "array"
+        },
+        "k": {
+          "default": 10,
+          "maximum": 10000,
+          "minimum": 1,
+          "title": "K",
+          "type": "integer"
+        },
+        "descending": {
+          "default": true,
+          "title": "Descending",
+          "type": "boolean"
+        },
+        "retries": {
+          "default": 0,
+          "maximum": 4,
+          "minimum": 0,
+          "title": "Retries",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "op"
+      ],
+      "title": "Op",
+      "type": "object"
+    },
+    "Range": {
+      "additionalProperties": false,
+      "properties": {
+        "count": {
+          "maximum": 4611686018427387904,
+          "minimum": 1,
+          "title": "Count",
+          "type": "integer"
+        },
+        "start": {
+          "default": 0,
+          "maximum": 4611686018427387904,
+          "minimum": 0,
+          "title": "Start",
+          "type": "integer"
+        },
+        "operation": {
+          "default": "identity",
+          "enum": [
+            "identity",
+            "square",
+            "even"
+          ],
+          "title": "Operation",
+          "type": "string"
+        },
+        "wait_ms": {
+          "default": 0,
+          "maximum": 1000,
+          "minimum": 0,
+          "title": "Wait Ms",
+          "type": "number"
+        },
+        "priority": {
+          "default": 0,
+          "maximum": 10,
+          "minimum": -10,
+          "title": "Priority",
+          "type": "integer"
+        },
+        "refresh_seconds": {
+          "anyOf": [
+            {
+              "minimum": 60,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Refresh Seconds"
+        },
+        "expires": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expires"
+        }
+      },
+      "required": [
+        "count"
+      ],
+      "title": "Range",
+      "type": "object"
+    },
+    "Source": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "items": {
+          "anyOf": [
+            {
+              "items": {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              "maxItems": 20000,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Items"
+        },
+        "path": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Path",
+          "type": "array"
+        },
+        "metadata": {
+          "additionalProperties": true,
+          "default": {},
+          "title": "Metadata",
+          "type": "object"
+        },
+        "snapshot": {
+          "default": false,
+          "title": "Snapshot",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "Source",
+      "type": "object"
+    },
+    "Task": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "type": {
+          "default": "delay",
+          "title": "Type",
+          "type": "string"
+        },
+        "input": {
+          "additionalProperties": true,
+          "default": {},
+          "title": "Input",
+          "type": "object"
+        },
+        "deps": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Deps",
+          "type": "array"
+        },
+        "priority": {
+          "default": 0,
+          "maximum": 10,
+          "minimum": -10,
+          "title": "Priority",
+          "type": "integer"
+        },
+        "cost": {
+          "default": 1,
+          "minimum": 0,
+          "title": "Cost",
+          "type": "number"
+        },
+        "ram": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Ram",
+          "type": "integer"
+        },
+        "locks": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Locks",
+          "type": "array"
+        },
+        "timeout": {
+          "default": 30,
+          "exclusiveMinimum": 0,
+          "maximum": 600,
+          "title": "Timeout",
+          "type": "number"
+        },
+        "retries": {
+          "default": 0,
+          "maximum": 5,
+          "minimum": 0,
+          "title": "Retries",
+          "type": "integer"
+        },
+        "permissions": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Permissions",
+          "type": "array"
+        },
+        "effect": {
+          "default": "read",
+          "enum": [
+            "read",
+            "local",
+            "external",
+            "destructive",
+            "financial",
+            "communication",
+            "authentication"
+          ],
+          "title": "Effect",
+          "type": "string"
+        },
+        "key": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Key"
+        },
+        "output": {
+          "additionalProperties": {
+            "enum": [
+              "str",
+              "int",
+              "list",
+              "dict",
+              "bool",
+              "float"
+            ],
+            "type": "string"
+          },
+          "default": {},
+          "title": "Output",
+          "type": "object"
+        },
+        "equals": {
+          "additionalProperties": true,
+          "default": {},
+          "title": "Equals",
+          "type": "object"
+        },
+        "deadline": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Deadline"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "Task",
+      "type": "object"
+    },
+    "Workflow": {
+      "additionalProperties": false,
+      "properties": {
+        "objectives": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 8,
+          "title": "Objectives",
+          "type": "array"
+        },
+        "sources": {
+          "items": {
+            "$ref": "#/$defs/Source"
+          },
+          "maxItems": 128,
+          "minItems": 1,
+          "title": "Sources",
+          "type": "array"
+        },
+        "operators": {
+          "items": {
+            "$ref": "#/$defs/Op"
+          },
+          "maxItems": 40,
+          "title": "Operators",
+          "type": "array"
+        },
+        "constraints": {
+          "additionalProperties": true,
+          "default": {},
+          "title": "Constraints",
+          "type": "object"
+        },
+        "source_constraints": {
+          "additionalProperties": true,
+          "default": {},
+          "title": "Source Constraints",
+          "type": "object"
+        },
+        "budget": {
+          "$ref": "#/$defs/Budget",
+          "default": {
+            "workers": 8,
+            "queue": 32,
+            "seconds": 60.0,
+            "review": 0,
+            "tokens": 0
+          }
+        },
+        "ranking": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "default": {},
+          "title": "Ranking",
+          "type": "object"
+        },
+        "output_schema": {
+          "additionalProperties": {
+            "enum": [
+              "str",
+              "int",
+              "bool",
+              "float",
+              "list",
+              "dict"
+            ],
+            "type": "string"
+          },
+          "default": {},
+          "title": "Output Schema",
+          "type": "object"
+        },
+        "top_k": {
+          "default": 20,
+          "maximum": 100,
+          "minimum": 1,
+          "title": "Top K",
+          "type": "integer"
+        },
+        "stop_after": {
+          "anyOf": [
+            {
+              "maximum": 20000,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Stop After"
+        }
+      },
+      "required": [
+        "sources"
+      ],
+      "title": "Workflow",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 4,
+      "default": 4,
+      "title": "Version",
+      "type": "integer"
+    },
+    "objective": {
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "Objective",
+      "type": "string"
+    },
+    "graph": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Mission"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "workflow": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Workflow"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "iterate": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Range"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "limits": {
+      "$ref": "#/$defs/Limits",
+      "default": {
+        "workers": 16,
+        "batch": 128,
+        "tokens": 0,
+        "stage_tokens": {},
+        "seconds": 60.0
+      }
+    },
+    "permissions": {
+      "const": "read",
+      "default": "read",
+      "title": "Permissions",
+      "type": "string"
+    },
+    "input_schema": {
+      "additionalProperties": {
+        "enum": [
+          "str",
+          "int",
+          "float",
+          "bool",
+          "dict",
+          "list"
+        ],
+        "type": "string"
+      },
+      "default": {},
+      "title": "Input Schema",
+      "type": "object"
+    },
+    "outputs": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Outputs",
+      "type": "array"
+    },
+    "min_results": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Min Results",
+      "type": "integer"
+    },
+    "failure": {
+      "default": "partial",
+      "enum": [
+        "partial",
+        "strict"
+      ],
+      "title": "Failure",
+      "type": "string"
+    },
+    "deadline": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Deadline"
+    },
+    "artifact": {
+      "default": "inline",
+      "enum": [
+        "inline",
+        "allow"
+      ],
+      "title": "Artifact",
+      "type": "string"
+    }
+  },
+  "required": [
+    "objective"
+  ],
+  "title": "Program",
+  "type": "object"
+}

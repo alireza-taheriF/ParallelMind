@@ -115,6 +115,13 @@ def tools(engine):
     async def invoke(mission):
         from .workflow import run_mission
 
+        if "version" in mission and "iterate" in mission:
+            plan = describe(mission, engine)
+            info = await submit(mission)
+            result = await k.wait(info["id"])
+            if result["state"] != "finished" and mission.get("failure") == "strict":
+                raise ValueError("unfinished range")
+            return dict(result, compiled=plan)
         if "version" in mission:
             out = await execute_program(engine, mission)
             if len(json.dumps(out)) > 32000:
