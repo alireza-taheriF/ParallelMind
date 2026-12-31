@@ -1,0 +1,7 @@
+# v0.6 defensive review
+
+The owner queue grants its worker access to all job rows. Sharing the owner bearer or granting consent to untrusted clients would share that queue. The separate isolated factory disables owner credentials, uses independently provisioned database roles and limits each process to four identities. The test suite verifies SQL CONNECT denial, concurrent identical request keys across two identities, cross-user HTTP reads and cancellation denial, MCP result isolation and explicit deletion. It also exercises owner PKCE, token rotation and lease fencing on disposable PostgreSQL.
+
+Bandit 1.9.4 initially flagged variable SQL placeholders in range controls. The new statement uses three fixed bound parameters. The second medium/high scan was clean. Low findings include test assertions, seeded benchmark randomness, retry jitter, pinned historical Git reads, tokenizer subprocesses and the public OAuth client's authentication method named none. Historical and tokenizer benchmarks require trusted local tools and a controlled PATH. Never expose those subprocesses as public mission operators.
+
+The gateway has no per-user OAuth issuer, DDoS protection, tamper-resistant audit store or guaranteed backup deletion. Its rate counters and caches are process-local. Public input validation and application tests are not a penetration test. Run a separate review of TLS, secret rotation, proxy logging, provider quotas and deletion before any external launch. No production settings were changed or audited from these fixtures.

@@ -1,5 +1,16 @@
 # 0.3.0 (development)
 
+## 0.6.0 — unreleased
+
+- Added lazy nested record batches, scoped result pages, fixed host alias discovery and optional job feeds.
+- Batched zero-delay numeric work. Added five-strategy measurements and a terminal replay.
+- Added an isolated, invite-only PostgreSQL pilot and cloud CI. The owner deployment remains on v0.5.
+- Updated documentation in five languages and prepared private launch drafts.
+
+## 0.5 — owner pilot
+
+- Added the Render configuration, private Supabase queues and owner-approved MCP OAuth with PKCE.
+
 ## 0.4.0 development
 
 Native skill, v4 compiler, durable range coordinator, optional local processes, scoped shared reads, token ledger and offline policy replay. See [migration and limits](docs/v04.md).
