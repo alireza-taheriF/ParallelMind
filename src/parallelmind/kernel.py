@@ -72,8 +72,8 @@ class Kernel:
         key = uuid.uuid4().hex
         end = min(
             now + p.limits.seconds,
-            p.deadline or float("inf"),
-            r.expires or float("inf"),
+            p.deadline if p.deadline is not None else float("inf"),
+            r.expires if r.expires is not None else float("inf"),
         )
         with self.db:
             self.db.execute(
@@ -100,7 +100,7 @@ class Kernel:
     def control(self, key, action):
         target = {"pause": "paused", "resume": "queued", "cancel": "cancelled"}[action]
         allowed = {
-            "pause": ("queued", "sleeping"),
+            "pause": ("queued",),
             "resume": ("paused", "paused"),
             "cancel": ("queued", "paused", "sleeping"),
         }[action]
@@ -207,7 +207,7 @@ class Kernel:
                 end = min(
                     now + p.limits.seconds,
                     p.iterate.expires,
-                    p.deadline or float("inf"),
+                    p.deadline if p.deadline is not None else float("inf"),
                 )
                 self.db.execute(
                     "update queue set status=?,cursor=0,total='0',epoch=epoch+1,deadline=? where id=?",

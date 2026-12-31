@@ -7,6 +7,7 @@ from collections import OrderedDict
 from contextlib import asynccontextmanager
 
 import httpx
+from .reuse import Flights
 
 
 class Blocked(PermissionError):
@@ -20,7 +21,10 @@ async def public_request(request):
 
 
 class Network:
-    def __init__(self, trust_env=False, slots=8, per_domain=2, limit=8000000):
+    def __init__(
+        self, trust_env=False, slots=8, per_domain=2, limit=8000000, *, share=False
+    ):
+        self.flights = Flights() if share else None
         if min(slots, per_domain, limit) < 1:
             raise ValueError()
         self.env = trust_env
@@ -54,6 +58,13 @@ class Network:
                 await c.aclose()
 
     async def get(self, url, conditional=False, cap=None):
+        if self.flights:
+            return await self.flights.read(
+                (url, conditional, cap), lambda: self._get(url, conditional, cap)
+            )
+        return await self._get(url, conditional, cap)
+
+    async def _get(self, url, conditional, cap):
         u = httpx.URL(url)
         if u.scheme not in ("https", "http") or not u.host or u.userinfo or u.fragment:
             raise Blocked("invalid_destination")
@@ -88,6 +99,8 @@ class Network:
                         )
                         raise Blocked("rate_limited")
                     if r.status_code == 304 and cached:
+                        if len(cached[1]) > min(cap or self.limit, self.limit):
+                            raise Blocked("body_limit")
                         return cached[1], True
                     if r.is_redirect:
                         raise Blocked("redirect_denied")

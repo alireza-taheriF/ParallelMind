@@ -151,7 +151,9 @@ def safe_error(exc):
     return type(exc).__name__
 
 
-async def run_mission(e, mission, progress=None, trace=None):
+async def run_mission(
+    e, mission, progress=None, trace=None, *, input_schema=None, allow_artifacts=True
+):
     p = Profile()
     with p.span("planning"):
         w = Workflow.model_validate(mission)
@@ -184,7 +186,10 @@ async def run_mission(e, mission, progress=None, trace=None):
             counts["sources_ok"] += 1
             for j, row in enumerate(rows):
                 counts["retrieved"] += 1
-                if not isinstance(row, dict):
+                if not isinstance(row, dict) or any(
+                    k not in row or type(row[k]).__name__ != v
+                    for k, v in (input_schema or {}).items()
+                ):
                     counts["invalid"] += 1
                     continue
                 yield (i, j, row)
@@ -297,7 +302,7 @@ async def run_mission(e, mission, progress=None, trace=None):
             payload = json.dumps(rows, allow_nan=False).encode()
             refs = []
             if len(payload) > 16000:
-                if e.artifacts:
+                if e.artifacts and allow_artifacts:
                     key = uuid.uuid4().hex + ".json"
                     atomic(e.artifacts / key, payload)
                     refs.append(key)

@@ -90,3 +90,31 @@ def test_window():
     from parallelmind.operators import Op, process
 
     assert len(list(process([{}, {}, {}], [Op(op="window", k=2)]))) == 2
+
+@pytest.mark.asyncio
+async def test_sharing_and_changes(tmp_path):
+    import sqlite3
+    from parallelmind import Changes
+    from parallelmind.network import Network
+    net=Network(share=True)
+    event=asyncio.Event()
+    async def fake(*args):
+        await event.wait()
+        return b"safe",False
+    net._get=fake
+    a,b=[asyncio.create_task(net.get("https://example.org/")) for _ in range(2)]
+    await asyncio.sleep(0)
+    a.cancel()
+    event.set()
+    await asyncio.gather(a,return_exceptions=True)
+    assert (await b)[0]==b'safe' and net.flights.avoided==1 and not net.flights.pending
+    db=sqlite3.connect(tmp_path/'changes')
+    c=Changes(db,'a','v1',quota=1)
+    c.commit("k",1)
+    assert not c.changed("k",1) and c.changed("k",2)
+    assert Changes(db,'b','v1').changed("k",1)
+    c.commit("next",3)
+    assert c.changed("k",1)
+    c.clear()
+    assert c.changed("next",3)
+    db.close()
