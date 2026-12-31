@@ -140,15 +140,13 @@ class Kernel:
     def control(self, key, action):
         target = {"pause": "paused", "resume": "queued", "cancel": "cancelled"}[action]
         allowed = {
-            "pause": ("queued",),
-            "resume": ("paused", "paused"),
+            "pause": ("queued", None, None),
+            "resume": ("paused", None, None),
             "cancel": ("queued", "paused", "sleeping"),
         }[action]
         with self.db:
             self.db.execute(
-                "update queue set status=? where id=? and status in ("
-                + ",".join("?" for _ in allowed)
-                + ")",
+                "update queue set status=? where id=? and status in (?,?,?)",
                 (target, key, *allowed),
             )
         if key in self.active and action != "resume":
