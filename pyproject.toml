@@ -1,6 +1,6 @@
 [project]
 name="parallelmind"
-version="0.4.0"
+version="0.6.0"
 requires-python=">=3.11"
 dependencies=["pydantic>=2","httpx","psutil"]
 [project.optional-dependencies]

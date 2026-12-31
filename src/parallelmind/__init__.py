@@ -6,7 +6,7 @@ from .runtime import Engine
 from .workflow import Workflow, run_mission
 
 DEPENDENCIES_S = time.perf_counter() - _boot
-__version__ = "0.4.0"
+__version__ = "0.6.0"
 __all__ = ["Engine", "Mission", "Task", "Workflow", "run_mission"]
 from .compiler import Program, compile_program, execute_program
 from .kernel import Kernel

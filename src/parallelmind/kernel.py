@@ -25,6 +25,15 @@ async def compute(r, i):
 
 
 async def chunk(r, start, size, width):
+    if not r.wait_ms:
+        # No I/O to overlap. Yield once per bounded chunk, not per integer.
+        await asyncio.sleep(0)
+        values = range(start + r.start, start + r.start + size)
+        if r.operation == "identity":
+            return sum(values)
+        if r.operation == "square":
+            return sum(v * v for v in values)
+        return sum(v % 2 == 0 for v in values)
     total = 0
     for i in range(start, start + size, width):
         total += sum(

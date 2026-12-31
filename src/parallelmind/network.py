@@ -23,11 +23,23 @@ async def public_request(request):
 
 class Network:
     def __init__(
-        self, trust_env=False, slots=8, per_domain=2, limit=8000000, *, share=False
+        self,
+        trust_env=False,
+        slots=8,
+        per_domain=2,
+        limit=8000000,
+        *,
+        share=False,
+        interval=0,
     ):
         self.flights = Flights() if share else None
         if min(slots, per_domain, limit) < 1:
             raise ValueError()
+        if interval < 0:
+            raise ValueError("invalid pacing")
+        self.interval = interval
+        self.next_start = {}
+        self.gates = {}
         self.env = trust_env
         self.sem = asyncio.Semaphore(slots)
         self.width = per_domain
@@ -74,6 +86,12 @@ class Network:
             self.domains.setdefault(host, asyncio.Semaphore(self.width)),
             self.sem,
         ):
+            if self.interval:
+                async with self.gates.setdefault(host, asyncio.Lock()):
+                    await asyncio.sleep(
+                        max(0, self.next_start.get(host, 0) - time.monotonic())
+                    )
+                    self.next_start[host] = time.monotonic() + self.interval
             if self.until.get(host, 0) > time.monotonic():
                 raise Blocked("cooldown")
             headers = {}

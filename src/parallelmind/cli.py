@@ -267,6 +267,11 @@ def entry():
         if not path:
             p.error("provide a mission JSON path or -")
         spec = json.loads(sys.stdin.read() if path == "-" else Path(path).read_text())
+        if spec.get("version") == 6 and c == "run":
+            from .batch import compute_batch
+
+            print(json.dumps(asyncio.run(compute_batch(spec)), separators=(",", ":")))
+            return
         if c == "submit":
             print(json.dumps(call(d, "submit", mission=spec, continuous=a.continuous)))
             return

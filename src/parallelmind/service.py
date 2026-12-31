@@ -62,6 +62,9 @@ def tools(engine):
     from .kernel import Kernel
     from .policy import sample
 
+    from .batch import Pages
+
+    pages = Pages()
     jobs = {}
     if not hasattr(engine, "kernel"):
         engine.kernel = Kernel(":memory:")
@@ -115,6 +118,8 @@ def tools(engine):
     async def invoke(mission):
         from .workflow import run_mission
 
+        if mission.get("version") == 6:
+            return await pages.batch(mission)
         if "version" in mission and "iterate" in mission:
             plan = describe(mission, engine)
             info = await submit(mission)
@@ -141,7 +146,7 @@ def tools(engine):
 
         return dict(
             protocol=4,
-            backends=["graph", "workflow", "iterate"],
+            backends=["graph", "workflow", "iterate", "batch"],
             workflow=Workflow.model_json_schema(),
             adapters=list(engine.workflows),
             types=engine.kinds(),
@@ -246,6 +251,10 @@ def tools(engine):
         return engine.mem.history()
 
     return dict(
+        batch=pages.batch,
+        more=pages.more,
+        cache=pages.cache,
+        research=run_mission,
         capabilities=capabilities,
         run_mission=run_mission,
         plan=plan,
