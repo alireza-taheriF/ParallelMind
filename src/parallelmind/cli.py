@@ -89,6 +89,12 @@ def entry():
         ],
     )
     p.add_argument("arg", nargs="?")
+    p.add_argument(
+        "--job-feed",
+        action="append",
+        default=[],
+        help="Enable a trusted public source alias for parallelmind_jobs",
+    )
     p.add_argument("--mission", default="mission.json")
     p.add_argument("--tasks", type=int, default=1000, choices=None)
     p.add_argument("--file", action="append", default=[], help="trusted alias=path")
@@ -170,6 +176,10 @@ def entry():
         from .reuse import Flights
 
         e.network.flights = Flights()
+    if a.job_feed:
+        from .opportunities import enable
+
+        enable(e, a.job_feed, a.boards == "verify")
     if a.boards:
         from .boards import enable
 

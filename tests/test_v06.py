@@ -36,3 +36,63 @@ async def test_stream():
 
     out = await compute_batch(dict(count=2048), progress)
     assert seen == [512, 1024, 1536, 2048] and out["matched"] == 2048
+
+
+def test_jobs():
+    from datetime import date
+
+    from parallelmind.opportunities import Criteria, board, endpoint, evaluate, shape
+
+    assert board("https://jobs.lever.co/firm/listing") == "lever:firm"
+    with pytest.raises(ValueError):
+        endpoint("ashby:../")
+    with pytest.raises(ValueError):
+        board("https://jobs.lever.co.example/firm")
+    row = shape(
+        "himalayas",
+        dict(
+            categories=["Software"],
+            title="ML engineer",
+            applicationLink="https://himalayas.app/jobs/example",
+            locationRestrictions=["Worldwide"],
+            minSalary=6000,
+            salaryPeriod="annual",
+            currency="USD",
+        ),
+    )
+    c = Criteria()
+
+    def check(**kwargs):
+        return evaluate(dict(row, **kwargs), c, date(2026, 1, 1))
+
+    assert check()["unknown"] == ["employer_country"]
+    assert (
+        check(employer_country="US") is None and check(employer_country="India") is None
+    )
+    assert check(employer_country="CA")["unknown"] == []
+    assert check(minimum=5999) is None and check(period="fixed", minimum=499) is None
+    assert check(deadline="2025-10-02") is None
+    assert "guaranteed_hours" in check(period="hour")["unknown"]
+    assert (
+        shape(
+            "lever:firm",
+            dict(text="AI hybrid", hostedUrl="https://jobs.lever.co/firm/id"),
+        )
+        is None
+    )
+
+
+@pytest.mark.asyncio
+async def test_destinations():
+    from parallelmind.opportunities import verify
+
+    class NoReads:
+        async def get(self, *args, **kwargs):
+            raise AssertionError()
+
+    for url in [
+        "https://other.example/firm/id",
+        "https://jobs.lever.co/firm/id?redirect=abc",
+        "https://jobs.lever.co/firm/../id",
+    ]:
+        await verify(NoReads(), dict(url=url, source="lever:firm"), {})

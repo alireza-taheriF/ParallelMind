@@ -58,11 +58,10 @@ def page(r, offset=0, limit=10):
 
 
 def tools(engine):
+    from .batch import Pages
     from .compiler import describe, execute_program
     from .kernel import Kernel
     from .policy import sample
-
-    from .batch import Pages
 
     pages = Pages()
     jobs = {}
@@ -251,6 +250,11 @@ def tools(engine):
         return engine.mem.history()
 
     return dict(
+        **(
+            {"jobs": engine.opportunity_search}
+            if hasattr(engine, "opportunity_search")
+            else {}
+        ),
         batch=pages.batch,
         more=pages.more,
         cache=pages.cache,

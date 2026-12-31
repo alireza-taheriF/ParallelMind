@@ -1,0 +1,1 @@
+{"sources":["greenhouse:anthropic","greenhouse:scaleai","lever:instructure","ashby:openai","smart:BoschGroup","remoteok","remotive","arbeitnow","himalayas","jobicy"],"criteria":{"excluded":["IN","US"],"worldwide":true,"monthly":500,"fixed":500,"top":20}}
