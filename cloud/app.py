@@ -230,19 +230,50 @@ def build(dsn, token, hostname):
 
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 
+    from cloud.oauth import install
+
+    base = "https://" + hostname
+    callback = os.getenv("PM_CALLBACK")
+    provider = install(app, queue.pool, base, token, callback) if callback else None
+
     @app.middleware("http")
     async def auth(request: Request, call_next):
-        if request.url.path != "/healthz":
-            if not secrets.compare_digest(
-                request.headers.get("authorization", "").encode(),
-                ("Bearer " + token).encode(),
-            ):
-                return JSONResponse({"detail": "unauthorized"}, status_code=401)
-            if request.method == "POST":
-                length = request.headers.get("content-length", "")
-                if not length.isdigit() or len(length) > 7 or int(length) > 256000:
+        path = request.url.path
+        if request.method == "POST":
+            length = request.headers.get("content-length", "")
+            if not length.isdigit() or len(length) > 7 or int(length) > 256000:
+                return JSONResponse(
+                    {"detail": "bounded body required"}, status_code=413
+                )
+        if provider and path == "/token":
+            await request.body()
+            form = await request.form()
+            if any(v != provider.resource for v in form.getlist("resource")):
+                return JSONResponse({"error": "invalid_target"}, status_code=400)
+        if path != "/healthz" and not (
+            provider
+            and path
+            in {
+                "/.well-known/oauth-authorization-server",
+                "/.well-known/oauth-protected-resource",
+                "/.well-known/oauth-protected-resource/mcp",
+                "/approve",
+                "/authorize",
+                "/token",
+            }
+        ):
+            hdr = request.headers.get("authorization", "")
+            if not secrets.compare_digest(hdr.encode(), ("Bearer " + token).encode()):
+                access = None
+                if provider and path == "/mcp" and hdr.startswith("Bearer "):
+                    access = await provider.lookup(hdr[7:], "access")
+                if not access or access.get("resource") != base + "/mcp":
                     return JSONResponse(
-                        {"detail": "bounded body required"}, status_code=413
+                        {"detail": "unauthorized"},
+                        status_code=401,
+                        headers={
+                            "WWW-Authenticate": f'Bearer resource_metadata="{base}/.well-known/oauth-protected-resource/mcp", scope="missions"'
+                        },
                     )
         response = await call_next(request)
         response.headers["Cache-Control"] = "no-store"

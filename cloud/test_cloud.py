@@ -23,6 +23,7 @@ from cloud.app import Job, Queue, build
 def db():
     with psycopg.connect(DSN, autocommit=True) as conn:
         conn.execute(Path(__file__).with_name("schema.sql").read_text())
+        conn.execute(Path(__file__).with_name("oauth.sql").read_text())
         conn.execute("create role pm_test login in role pm_cloud_worker")
     return psycopg.conninfo.make_conninfo(DSN, user="pm_test")
 
@@ -122,3 +123,90 @@ def test_boards_via_worker(db, monkeypatch):
             time.sleep(0.02)
         assert row["state"] == "done", row
         assert row["result"]["summary"]["retrieved"] == 2
+
+
+def test_oauth(db, monkeypatch):
+    import base64
+    import hashlib
+    from urllib.parse import parse_qs, urlsplit
+
+    redirect = "https://chatgpt.com/connector/oauth/test"
+    monkeypatch.setenv("PM_CALLBACK", redirect)
+    owner = secrets.token_hex(32)
+    base = "https://testserver"
+    with TestClient(
+        build(db, owner, "testserver"), base_url=base, follow_redirects=False
+    ) as c:
+        verifier = secrets.token_urlsafe(40)
+        challenge = (
+            base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest())
+            .decode()
+            .rstrip("=")
+        )
+        args = dict(
+            client_id="parallelmind-chatgpt",
+            redirect_uri=redirect,
+            resource=base + "/mcp",
+        )
+        query = dict(
+            args,
+            response_type="code",
+            code_challenge=challenge,
+            code_challenge_method="S256",
+            state="hello",
+            scope="missions",
+        )
+        assert c.get("/.well-known/oauth-authorization-server").status_code == 200
+        assert (
+            c.get(
+                "/authorize", params=dict(query, redirect_uri="https://invalid.test")
+            ).status_code
+            == 400
+        )
+        url = c.get("/authorize", params=query).headers["location"]
+        assert c.get(url).status_code == 200
+        flow = parse_qs(urlsplit(url).query)["flow"][0]
+
+        def approve(key):
+            return c.post(
+                "/approve",
+                headers={"Origin": base},
+                data=dict(flow=flow, owner_key=key),
+            )
+
+        assert approve("bad").status_code == 403
+        info = parse_qs(urlsplit(approve(owner).headers["location"]).query)
+        assert info["state"] == ["hello"]
+        data = dict(
+            args,
+            grant_type="authorization_code",
+            code=info["code"][0],
+            code_verifier=verifier,
+        )
+        assert (
+            c.post("/token", data=dict(data, code_verifier="x" * 50)).status_code == 400
+        )
+        token = c.post("/token", data=data).json()
+        assert "access_token" in token, token
+        assert c.post("/token", data=data).status_code == 400
+        headers = {
+            "Authorization": "Bearer " + token["access_token"],
+            "Accept": "application/json, text/event-stream",
+        }
+        assert (
+            len(
+                c.post(
+                    "/mcp",
+                    headers=headers,
+                    json={"jsonrpc": "2.0", "method": "tools/list", "id": 1},
+                ).json()["result"]["tools"]
+            )
+            == 3
+        )
+        refresh = dict(
+            client_id=args["client_id"],
+            grant_type="refresh_token",
+            refresh_token=token["refresh_token"],
+        )
+        assert c.post("/token", data=refresh).status_code == 200
+        assert c.post("/token", data=refresh).status_code == 400
