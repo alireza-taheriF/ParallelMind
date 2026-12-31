@@ -15,6 +15,7 @@ from .network import Network
 from .operators import keywords, normalize
 
 FEEDS = {
+    "wwr": ("https://weworkremotely.com/remote-jobs.rss", ""),
     "greenhouse": ("https://boards-api.greenhouse.io/v1/boards/{}/jobs", "jobs"),
     "lever": ("https://api.lever.co/v0/postings/{}?mode=json", ""),
     "ashby": (
@@ -359,6 +360,30 @@ async def verify(net, row, robots):
     )
 
 
+def parse_feed(alias, body, key):
+    if alias == "wwr":
+        from email.utils import parsedate_to_datetime
+
+        from defusedxml.ElementTree import fromstring
+
+        records = []
+        for node in fromstring(body, forbid_dtd=True).findall("./channel/item"):
+            title = node.findtext("title", "")
+            org, sep, role = title.partition(": ")
+            stamp = node.findtext("pubDate")
+            records.append(
+                dict(
+                    title=role if sep else title,
+                    company=org if sep else None,
+                    url=node.findtext("link"),
+                    date=parsedate_to_datetime(stamp).isoformat() if stamp else None,
+                )
+            )
+        return records
+    data = json.loads(body)
+    return data[key] if key else data
+
+
 async def search(sources, criteria=None, *, check=False, net=None, employers=None):
     c = Criteria.model_validate(criteria or {})
     if not 1 <= len(sources) <= 16:
@@ -377,8 +402,7 @@ async def search(sources, criteria=None, *, check=False, net=None, employers=Non
         url, key = endpoint(a)
         try:
             body, _ = await net.get(url)
-            data = json.loads(body)
-            items = data[key] if key else data
+            items = parse_feed(a, body, key)
             if not isinstance(items, list) or len(items) > 20000:
                 raise ValueError()
             counts[a] = len(items)
@@ -451,6 +475,12 @@ def enable(engine, aliases, check=False):
         if time.monotonic() < next_run:
             raise PermissionError("hourly source cooldown")
         next_run = time.monotonic() + 3600
-        return await search(aliases, criteria, check=check, net=net)
+        response = await search(aliases, criteria, check=check, net=net)
+        from .reasoning import pack
+
+        while response["results"] and len(pack(response).encode()) > 24000:
+            response["results"].pop()
+            response["summary"]["truncated"] = True
+        return response
 
     engine.opportunity_search = jobs

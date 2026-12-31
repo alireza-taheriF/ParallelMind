@@ -32,6 +32,8 @@ class Batch(Strict):
             raise ValueError("choose records or count")
         if len(pack(self.records).encode()) > 4000000:
             raise ValueError("use smaller input batches")
+        if len(pack([s.model_dump() for s in self.steps]).encode()) > 32000:
+            raise ValueError("step configuration too large")
         if any(
             s.op not in ("map", "transform", "validate", "extract", "filter")
             or s.method in ("html", "fuzzy")

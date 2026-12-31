@@ -33,7 +33,13 @@ def cpu(n):
 
 @lru_cache
 def pool():
-    return ProcessPoolExecutor(2, mp_context=multiprocessing.get_context("spawn"))
+    try:
+        available = len(psutil.Process().cpu_affinity())
+    except (AttributeError, psutil.Error):
+        available = psutil.cpu_count() or 1
+    return ProcessPoolExecutor(
+        max(1, min(2, available)), mp_context=multiprocessing.get_context("spawn")
+    )
 
 
 class Memory:

@@ -22,3 +22,7 @@ __all__ += [
     "Ledger",
     "Changes",
 ]
+
+from .batch import Batch, Pages, compute_batch
+
+__all__ += ["Batch", "compute_batch", "Pages"]

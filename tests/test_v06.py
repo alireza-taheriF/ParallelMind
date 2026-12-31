@@ -96,3 +96,30 @@ async def test_destinations():
         "https://jobs.lever.co/firm/../id",
     ]:
         await verify(NoReads(), dict(url=url, source="lever:firm"), {})
+
+
+def test_rss():
+    from parallelmind.opportunities import parse_feed
+
+    assert (
+        parse_feed(
+            "wwr",
+            b"<rss><channel><item><title>Co: AI</title></item></channel></rss>",
+            "",
+        )[0]["title"]
+        == "AI"
+    )
+
+
+@pytest.mark.asyncio
+async def test_source_policy():
+    from parallelmind import Engine
+    from parallelmind.opportunities import enable
+    from parallelmind.service import tools
+
+    e = Engine()
+    assert "jobs" not in tools(e)
+    with pytest.raises(ValueError):
+        enable(e, ["https://example.net"])
+    enable(e, ["wwr"])
+    assert "jobs" in tools(e)
