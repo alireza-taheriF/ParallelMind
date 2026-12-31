@@ -59,3 +59,34 @@ def test_compilation():
         )
     )
     assert plan["eliminated"] == 2 and p.graph.tasks[0].id == "b"
+
+
+@pytest.mark.asyncio
+async def test_budget():
+    from parallelmind.reasoning import Gateway, Ledger
+
+    async def local(batch, limit):
+        return [None] * len(batch)
+
+    async def host(batch, limit):
+        assert batch == [dict(x=1)]
+        return [True]
+
+    ledger = Ledger(200)
+    gateway = Gateway(ledger, local, host)
+    assert await gateway.review(
+        [dict(x=1, ignored=3), dict(x=1), dict(decision=False)], ["x"]
+    ) == [True, True, False]
+    assert await gateway.review([dict(x=1)], ["x"]) == [True]
+    assert (
+        ledger.usage.hits == 1
+        and ledger.usage.model_calls == 2
+        and ledger.usage.measured_input is None
+    )
+    assert await Gateway(Ledger(0), local, host).review([dict(x=1)], ["x"]) == [None]
+
+
+def test_window():
+    from parallelmind.operators import Op, process
+
+    assert len(list(process([{}, {}, {}], [Op(op="window", k=2)]))) == 2

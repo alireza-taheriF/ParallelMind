@@ -57,6 +57,15 @@ def eligibility(row, rules):
 class Op(BaseModel):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
     op: Literal[
+        "flat_map",
+        "merge",
+        "normalize",
+        "compare",
+        "partition",
+        "window",
+        "sample",
+        "cache",
+        "rank",
         "map",
         "filter",
         "reduce",
@@ -182,7 +191,53 @@ def fused(rows, steps):
 
 def barrier(rows, o):
     key = lambda r: r[o.field]
-    if o.op == "batch":
+    if o.op == "flat_map":
+        for row in rows:
+            for part in key(row):
+                yield {**row, o.as_field: part}
+    elif o.op == "merge":
+        yield from rows
+        yield from o.rows
+    elif o.op == "normalize":
+        for row in rows:
+            yield {**row, o.as_field: normalize(key(row))}
+    elif o.op == "compare":
+        for row in rows:
+            yield {**row, o.as_field: key(row) == o.value}
+    elif o.op == "partition":
+        for row in rows:
+            yield {**row, o.as_field: "match" if key(row) == o.value else "other"}
+    elif o.op == "window":
+        from collections import deque
+
+        window = deque(maxlen=o.k)
+        for row in rows:
+            window.append(row)
+            if len(window) == o.k:
+                yield {"items": list(window)}
+    elif o.op == "sample":
+        import random
+
+        rng = random.Random(4)
+        sample = []
+        for i, row in enumerate(rows):
+            if i < o.k:
+                sample.append(row)
+            else:
+                j = rng.randrange(i + 1)
+                if j < o.k:
+                    sample[j] = row
+        yield from sample
+    elif o.op == "rank":
+        for i, row in enumerate(sorted(rows, key=key, reverse=o.descending), 1):
+            yield {**row, o.as_field: i}
+    elif o.op == "cache":
+        from functools import lru_cache
+
+        cached = lru_cache(maxsize=o.k)(normalize)
+        for row in rows:
+            yield {**row, o.as_field: cached(str(key(row)))}
+    elif o.op == "batch":
         it = iter(rows)
         while group := list(islice(it, o.k)):
             yield {"items": group}
