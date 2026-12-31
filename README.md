@@ -1,4 +1,6 @@
-> **v0.3.0 development build** · [Get started](docs/v03.md) · [Benchmark results](reports/v03/README.md) · [Dot acceptance tests](docs/dot-acceptance.md). Release downloads below are still v0.1.0. For this branch use `git clone -b v0.3/end-to-end-parallelism https://github.com/alireza-taheriF/ParallelMind.git`.
+> **v0.4.0 development branch** · [Install and migrate](docs/v04.md) · [Evidence](reports/v04/README.md) · [Dot tests](docs/dot04.md) · [Native skill](skills/parallelmind-native/SKILL.md)
+>
+> **100 MCP calls → 1** on a local ranking task. **446,356 → 16,543 input tokens** in a synthetic representation test with no model inference. [Inspect the raw comparisons](reports/v04/tables.md). Published release links below still refer to v0.1.0.
 
 <p align="center"><a href="README.md">English</a>　·　<a href="README.fa.md">فارسی</a>　·　<a href="README.zh-CN.md">简体中文</a></p>
 
@@ -19,13 +21,14 @@ Your agent decides what to do. **ParallelMind runs independent tasks together** 
 
 ## Watch it run
 
-Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and Git, then run these four commands.
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and Git, then run these commands.
 
 ```sh
-git clone https://github.com/alireza-taheriF/ParallelMind.git
+git clone -b v0.4/universal-execution-engine https://github.com/alireza-taheriF/ParallelMind.git
 cd ParallelMind
 uv sync --locked
 uv run parallelmind demo
+uv run parallelmind demo --live
 ```
 
 Watch the active IDs. At 0.20 seconds in the recorded parallel run, four tasks had already finished while eight were still in flight.

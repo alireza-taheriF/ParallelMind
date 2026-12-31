@@ -1,4 +1,6 @@
-> [0.3 开发版指南](docs/v03.md) · [实验结果](reports/v03/README.md) · 正式发布的下载链接仍指向 0.1 版本。
+> **0.4 开发版** · [安装与迁移](docs/v04.md) · [实验数据](reports/v04/README.md) · [原生技能](skills/parallelmind-native/SKILL.md)
+>
+> 在当前分支运行 `uv sync --locked` 和 `uv run parallelmind demo --live`，观察两个任务的实时进度。合成数据实验只测量了输入表示的大小，未调用模型。下方发布链接仍指向 0.1 版。
 
 <p align="center"><a href="README.md">English</a>　·　<a href="README.fa.md">فارسی</a>　·　<a href="README.zh-CN.md">简体中文</a></p>
 
@@ -22,7 +24,7 @@
 安装 [uv](https://docs.astral.sh/uv/getting-started/installation/) 和 Git，然后执行以下四条命令。
 
 ```sh
-git clone https://github.com/alireza-taheriF/ParallelMind.git
+git clone -b v0.4/universal-execution-engine https://github.com/alireza-taheriF/ParallelMind.git
 cd ParallelMind
 uv sync --locked
 uv run parallelmind demo
