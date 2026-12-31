@@ -34,7 +34,9 @@ for name in [
             z.write("LICENSE", "parallelmind/LICENSE")
 with ZipFile(dist / "ParallelMind-source.zip", "w", ZIP_DEFLATED) as z:
     for directory in (
-        ".github/workflows",
+        ".github",
+        "marketing",
+        "cloud",
         "src",
         "skills",
         "examples",
@@ -49,6 +51,13 @@ with ZipFile(dist / "ParallelMind-source.zip", "w", ZIP_DEFLATED) as z:
             z.write(f, "parallelmind/" + str(f))
     for f in [
         "README.md",
+        "README.es.md",
+        "README.ja.md",
+        "CODE_OF_CONDUCT.md",
+        "CONTRIBUTING.md",
+        "SECURITY.md",
+        "ROADMAP.md",
+        "render.yaml",
         "README.fa.md",
         "README.zh-CN.md",
         "LICENSE",

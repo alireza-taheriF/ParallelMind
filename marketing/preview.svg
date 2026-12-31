@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" font-family="DejaVu Sans,sans-serif">
+<rect width="1280" height="640" fill="#0c162c"/>
+<g fill="none" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" transform="translate(79 58)"><path stroke="#a691ff" d="M29 103V47q0-18 18-18h32a22 22 0 0 1 0 44H62"/><path stroke="#4ae7c4" d="M49 103V56q0-7 7-7h22M69 103V92h10q20 0 33-16"/></g>
+<text x="220" y="142" fill="#edf5ff" font-size="54" font-weight="bold" letter-spacing="-2">ParallelMind</text>
+<text x="95" y="320" fill="#f8faff" font-size="82" font-weight="bold" letter-spacing="-4">One mission.</text>
+<text x="95" y="420" fill="#4ae7c4" font-size="82" font-weight="bold" letter-spacing="-4">Many workers.</text>
+<text x="101" y="548" fill="#b1c5e4" font-size="32">Open-source execution for AI agents    /    Python + MCP</text>
+<g transform="translate(776 319)" fill="none" stroke="#59729a" stroke-width="4"><path d="M0 0H420M0 0C95 0 60-144 168-144H247C355-144 325 0 420 0M0 0C95 0 60 144 168 144H247C355 144 325 0 420 0M0 0C95 0 60-72 168-72H247C355-72 325 0 420 0M0 0C95 0 60 72 168 72H247C355 72 325 0 420 0"/><path stroke="#4ae7c4" stroke-linecap="round" stroke-width="19" d="M155-144h45M203-72h47M186 144h53M164 72h40"/><path stroke="#a691ff" stroke-linecap="round" stroke-width="19" d="M153 0h80"/><circle r="14" fill="#a691ff"/><circle cx="420" r="14" fill="#4ae7c4"/></g></svg>
