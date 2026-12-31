@@ -106,6 +106,19 @@ class Provider:
 
 def install(app, pool, base, owner, callback):
     p = Provider(pool, base, callback)
+    @app.get("/.well-known/oauth-authorization-server")
+    async def authorization_metadata():
+        return dict(
+            issuer=base + "/",
+            authorization_endpoint=base + "/authorize",
+            token_endpoint=base + "/token",
+            scopes_supported=[SCOPE],
+            response_types_supported=["code"],
+            grant_types_supported=["authorization_code", "refresh_token"],
+            token_endpoint_auth_methods_supported=["none"],
+            code_challenge_methods_supported=["S256"],
+        )
+
     app.router.routes.extend(
         create_auth_routes(
             p,
