@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 330" font-family="DejaVu Sans,sans-serif" font-size="18" text-anchor="middle" fill="#eef6ff">
+<rect width="1080" height="330" rx="22" fill="#0c162c"/>
+<g stroke="#6383ab" fill="none" stroke-width="3"><path d="M200 160H470M200 160H249Q269 160 269 140V78Q269 58 290 58H470M200 160H249Q269 160 269 180V242Q269 262 290 262H470M632 58H745Q765 58 765 78V242Q765 262 745 262H632M632 160H870"/></g>
+<g fill="#172c45" stroke="#47709c" stroke-width="1.5">
+<rect x="31" y="108" width="191" height="104" rx="18"/><rect x="337" y="20" width="337" height="76" rx="16"/><rect x="337" y="122" width="337" height="76" rx="16"/><rect x="337" y="224" width="337" height="76" rx="16"/><rect x="826" y="108" width="222" height="104" rx="18"/></g>
+<g fill="#6ae6cb" font-weight="bold"><text x="126" y="151">Host agent</text><text x="506" y="51">Dependency graph</text><text x="506" y="153">Workflow or batch</text><text x="506" y="255">Range queue</text><text x="936" y="151">Results</text></g>
+<g font-size="16"><text x="126" y="182">Plan + permissions</text><text x="506" y="76">I/O · processes · task locks</text><text x="506" y="178">Extract · filter · rank · project</text><text x="506" y="280">SQLite · leases · checkpoints</text><text x="936" y="182">Pages + evidence</text></g>
+<path fill="#b19bfe" d="M814 160l-13 -8v16zM323 58l-13 -8v16zM323 160l-13 -8v16zM323 262l-13 -8v16z"/>
+</svg>

@@ -1,0 +1,4 @@
+{"records": 10000, "correct": true, "seconds": 0.3152039579999837}
+{"processes": 0, "committed_before_restart": 160, "correct": true, "retries": 0, "seconds": 0.30536215099982655}
+{"processes": 2, "committed_before_restart": 160, "correct": true, "retries": 1, "seconds": 0.8715406290002647}
+{"operations": 100000, "address_headroom": 33554432, "sampled_rss": 43929600, "growth": 0, "correct": true}
