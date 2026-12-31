@@ -1,0 +1,229 @@
+"""Durable lazy read-only ranges. A single coordinator commits completed chunks."""
+
+import asyncio
+import sqlite3
+import time
+import uuid
+
+from .compiler import Program, compile_program
+
+
+async def compute(r, i):
+    if r.wait_ms:
+        await asyncio.sleep(r.wait_ms / 1000)
+    else:
+        await asyncio.sleep(0)
+    n = i + r.start
+    return (
+        n * n
+        if r.operation == "square"
+        else int(n % 2 == 0)
+        if r.operation == "even"
+        else n
+    )
+
+
+async def chunk(r, start, size, width):
+    total = 0
+    for i in range(start, start + size, width):
+        total += sum(
+            await asyncio.gather(
+                *(compute(r, n) for n in range(i, min(i + width, start + size)))
+            )
+        )
+    return total
+
+
+class Kernel:
+    def __init__(self, path, slots=32, missions=8):
+        if min(slots, missions) < 1:
+            raise ValueError("positive limits required")
+        self.slots, self.missions = slots, missions
+        self.db = sqlite3.connect(path)
+        self.db.row_factory = sqlite3.Row
+        self.db.executescript("""PRAGMA journal_mode=WAL;
+  CREATE TABLE IF NOT EXISTS queue(id TEXT PRIMARY KEY,spec TEXT,status TEXT,priority INT,cursor INT,total TEXT,due REAL,deadline REAL,turn REAL DEFAULT 0,epoch INT DEFAULT 0);
+  CREATE INDEX IF NOT EXISTS schedule ON queue(status,turn,due);
+  """)
+        self.active = {}
+        self.running = 0
+        self.peak = 0
+        self.stop = asyncio.Event()
+        self.completed = 0
+        self.started = time.monotonic()
+
+    def submit(self, spec, *, continuous=False):
+        p, _ = compile_program(spec)
+        r = p.iterate
+        if not r:
+            raise ValueError("durable submission requires iterate")
+        if r.refresh_seconds and not continuous:
+            raise PermissionError("explicit continuous opt-in required")
+        p.objective = "numeric range"
+        now = time.time()
+        key = uuid.uuid4().hex
+        end = min(
+            now + p.limits.seconds,
+            p.deadline or float("inf"),
+            r.expires or float("inf"),
+        )
+        with self.db:
+            self.db.execute(
+                "insert into queue(id,spec,status,priority,cursor,total,due,deadline) values(?,?,'queued',?,0,'0',?,?)",
+                (key, p.model_dump_json(), r.priority, now, end),
+            )
+        return key
+
+    def status(self, key):
+        row = self.db.execute("select * from queue where id=?", (key,)).fetchone()
+        if row is None:
+            raise KeyError("unknown mission")
+        p = Program.model_validate_json(row["spec"])
+        return dict(
+            id=key,
+            state=row["status"],
+            completed=row["cursor"],
+            remaining=p.iterate.count - row["cursor"],
+            sum=int(row["total"]),
+            epoch=row["epoch"],
+            running=self.active.get(key, (0,))[0],
+        )
+
+    def control(self, key, action):
+        target = {"pause": "paused", "resume": "queued", "cancel": "cancelled"}[action]
+        allowed = {
+            "pause": ("queued", "sleeping"),
+            "resume": ("paused", "paused"),
+            "cancel": ("queued", "paused", "sleeping"),
+        }[action]
+        with self.db:
+            self.db.execute(
+                "update queue set status=? where id=? and status in ("
+                + ",".join("?" for _ in allowed)
+                + ")",
+                (target, key, *allowed),
+            )
+        if key in self.active and action != "resume":
+            self.active[key][1].cancel()
+        return self.status(key)
+
+    def snapshot(self):
+        return dict(
+            missions=self.db.execute(
+                "select count(*) from queue where status='queued'"
+            ).fetchone()[0],
+            active=len(self.active),
+            running=self.running,
+            limit=self.slots,
+            peak=self.peak,
+            completed=self.completed,
+            throughput=self.completed / max(0.001, time.monotonic() - self.started),
+        )
+
+    async def execute(self, row, p, width):
+        key = row["id"]
+        i = row["cursor"]
+        r = p.iterate
+        n = min(r.count - i, p.limits.batch)
+        try:
+            async with asyncio.timeout(max(0.00001, row["deadline"] - time.time())):
+                value = await chunk(r, i, n, width)
+            now = time.time()
+            state = (
+                "queued"
+                if i + n < r.count
+                else "sleeping"
+                if r.refresh_seconds
+                else "finished"
+                if r.count >= p.min_results
+                else "failed"
+            )
+            due = now + (r.refresh_seconds if state == "sleeping" else 0)
+            with self.db:
+                changed = self.db.execute(
+                    """update queue set cursor=?,total=?,status=?,turn=turn+?,due=? where id=? and status='queued' and cursor=?""",
+                    (
+                        i + n,
+                        str(int(row["total"]) + value),
+                        state,
+                        n / (11 + r.priority),
+                        due,
+                        key,
+                        i,
+                    ),
+                ).rowcount
+            self.completed += n * changed
+        except Exception as exc:
+            with self.db:
+                self.db.execute(
+                    "update queue set status=? where id=? and status='queued'",
+                    ("expired" if isinstance(exc, TimeoutError) else "failed", key),
+                )
+
+    def release(self, key, task):
+        self.running -= self.active.pop(key)[0]
+        if not task.cancelled():
+            task.result()
+
+    async def tick(self):
+        now = time.time()
+        with self.db:
+            self.db.execute(
+                "update queue set status='expired' where status='queued' and deadline<=?",
+                (now,),
+            )
+            for row in self.db.execute(
+                "select * from queue where status='sleeping' and due<=? limit 32",
+                (now,),
+            ).fetchall():
+                p = Program.model_validate_json(row["spec"])
+                end = min(
+                    now + p.limits.seconds,
+                    p.iterate.expires,
+                    p.deadline or float("inf"),
+                )
+                self.db.execute(
+                    "update queue set status=?,cursor=0,total='0',epoch=epoch+1,deadline=? where id=?",
+                    ("queued" if end > now else "expired", end, row["id"]),
+                )
+        rows = self.db.execute(
+            "select * from queue where status='queued' order by turn,priority desc,rowid limit ?",
+            (2 * self.missions,),
+        ).fetchall()
+        for row in rows:
+            key = row["id"]
+            if key in self.active:
+                continue
+            if self.running >= self.slots or len(self.active) >= self.missions:
+                break
+            p = Program.model_validate_json(row["spec"])
+            width = min(
+                p.limits.workers,
+                p.limits.batch,
+                p.iterate.count - row["cursor"],
+                self.slots - self.running,
+                max(1, self.slots // min(len(rows), self.missions)),
+            )
+            f = asyncio.create_task(self.execute(row, p, width))
+            self.active[key] = (width, f)
+            self.running += width
+            self.peak = max(self.peak, self.running)
+            f.add_done_callback(lambda t, k=key: self.release(k, t))
+        if self.active:
+            await asyncio.wait(
+                [v[1] for v in self.active.values()],
+                timeout=0.05,
+                return_when=asyncio.FIRST_COMPLETED,
+            )
+        else:
+            await asyncio.sleep(0.02)
+
+    async def serve(self):
+        try:
+            while not self.stop.is_set():
+                await self.tick()
+        finally:
+            pending = [f for _, f in self.active.values()]
+            for f in pending:
+                f.cancel()
+            await asyncio.gather(*pending, return_exceptions=True)

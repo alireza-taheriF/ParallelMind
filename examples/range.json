@@ -1,0 +1,1 @@
+{"version":4,"objective":"Sum squares of 100,000 integers","iterate":{"count":100000,"operation":"square"},"limits":{"workers":32,"batch":256}}
