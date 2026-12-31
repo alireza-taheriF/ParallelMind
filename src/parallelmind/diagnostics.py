@@ -77,35 +77,68 @@ async def detect(*, local=None, client=None, native=None, parallel=False):
         mode="INSTRUCTION_ONLY", reason="; ".join(reasons) or "No routes supplied"
     )
 
+
 PROTOCOL = 4
+
 
 class Routes:
     """One host session. Probes are trusted callbacks, never mission inputs."""
-    def __init__(self,ttl=30):
-        self.ttl=ttl
-        self.cache={}
 
-    async def negotiate(self,probes,refresh=False):
-        attempts=[]
-        for mode,probe in probes.items():
-            if mode not in {'HOST_NATIVE','LOCAL_RUNTIME','CONNECTED_RUNTIME','BUNDLED_RUNTIME','DISTRIBUTED_RUNTIME','SEQUENTIAL_FALLBACK'}:raise ValueError("invalid route")
-            start=time.monotonic()
-            entry=self.cache.get(mode)
-            if not refresh and entry and entry[0] is probe and entry[1]>start:
-                return dict(entry[2],cached=True,attempts=attempts)
-            self.cache.pop(mode,None)
+    def __init__(self, ttl=30):
+        self.ttl = ttl
+        self.cache = {}
+
+    async def negotiate(self, probes, refresh=False):
+        attempts = []
+        for mode, probe in probes.items():
+            if mode not in {
+                "HOST_NATIVE",
+                "LOCAL_RUNTIME",
+                "CONNECTED_RUNTIME",
+                "BUNDLED_RUNTIME",
+                "DISTRIBUTED_RUNTIME",
+                "SEQUENTIAL_FALLBACK",
+            }:
+                raise ValueError("invalid route")
+            start = time.monotonic()
+            entry = self.cache.get(mode)
+            if not refresh and entry and entry[0] is probe and entry[1] > start:
+                return dict(entry[2], cached=True, attempts=attempts)
+            self.cache.pop(mode, None)
             try:
                 async with asyncio.timeout(5):
-                    info=await probe()
-                if info.get("protocol")!=PROTOCOL:raise ValueError("protocol")
-                if info.get('ok') is not True or info.get('mode')!=mode:raise ValueError("health")
-                if mode=='BUNDLED_RUNTIME' and info.get("origin")!="skill":raise ValueError("provenance")
-                if mode=='DISTRIBUTED_RUNTIME' and not info.get("workers"):raise ValueError("workers")
-                if mode=='HOST_NATIVE' and not info.get('overlap_s',0)>0:raise ValueError("overlap")
-                result=dict(mode=mode,protocol=PROTOCOL,elapsed_s=time.monotonic()-start,capabilities=info.get('capabilities',[]),cached=False,attempts=attempts)
-                self.cache[mode]=(probe,start+self.ttl,result)
+                    info = await probe()
+                if info.get("protocol") != PROTOCOL:
+                    raise ValueError("protocol")
+                if info.get("ok") is not True or info.get("mode") != mode:
+                    raise ValueError("health")
+                if mode == "BUNDLED_RUNTIME" and info.get("origin") != "skill":
+                    raise ValueError("provenance")
+                if mode == "DISTRIBUTED_RUNTIME" and not info.get("workers"):
+                    raise ValueError("workers")
+                if mode == "HOST_NATIVE" and not info.get("overlap_s", 0) > 0:
+                    raise ValueError("overlap")
+                result = dict(
+                    mode=mode,
+                    protocol=PROTOCOL,
+                    elapsed_s=time.monotonic() - start,
+                    capabilities=info.get("capabilities", []),
+                    cached=False,
+                    attempts=attempts,
+                )
+                self.cache[mode] = (probe, start + self.ttl, result)
                 return result
             except Exception as exc:
-                code=str(exc) if type(exc) is ValueError and str(exc) in ('protocol','health','workers','overlap','provenance') else type(exc).__name__
-                attempts.append(dict(mode=mode,reason=code,elapsed_s=time.monotonic()-start))
-        return dict(mode='INSTRUCTION_ONLY',attempts=attempts,reason="No verified route")
+                code = (
+                    str(exc)
+                    if type(exc) is ValueError
+                    and str(exc)
+                    in ("protocol", "health", "workers", "overlap", "provenance")
+                    else type(exc).__name__
+                )
+                attempts.append(
+                    dict(mode=mode, reason=code, elapsed_s=time.monotonic() - start)
+                )
+        return dict(
+            mode="INSTRUCTION_ONLY", attempts=attempts, reason="No verified route"
+        )

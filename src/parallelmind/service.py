@@ -58,7 +58,53 @@ def page(r, offset=0, limit=10):
 
 
 def tools(engine):
+    from .compiler import describe, execute_program
+    from .kernel import Kernel
+    from .policy import sample
+
     jobs = {}
+    if not hasattr(engine, "kernel"):
+        engine.kernel = Kernel(":memory:")
+    k = engine.kernel
+
+    def workers():
+        return dict(
+            **k.snapshot(),
+            processes=engine.pool.health() if hasattr(engine, "pool") else [],
+        )
+
+    def health():
+        active = getattr(engine, "coordinator", None)
+        return dict(
+            protocol=4,
+            ok=k.db.execute("select 1").fetchone()[0] == 1
+            and (active is None or not active.done()),
+            mode="LOCAL_RUNTIME"
+            if hasattr(engine, "stop_local")
+            else "CONNECTED_RUNTIME",
+            capabilities=["graph", "workflow", "iterate"],
+        )
+
+    def memory():
+        return dict(
+            costs=[dict(row) for row in k.db.execute("select * from costs")],
+            states=dict(
+                k.db.execute("select status,count(*) from queue group by status")
+            ),
+        )
+
+    def compile_spec(mission: dict):
+        return describe(mission, engine)
+
+    def profile(mission_id: str):
+        if mission_id in jobs:
+            return status(jobs[mission_id][0])
+        return dict(k.status(mission_id), service_admission_s=k.admission_s)
+
+    def stop():
+        engine.stop_local()
+        return {"stopping": True}
+
     mission_slots = asyncio.Semaphore(4)
 
     async def run_mission(mission: dict):
@@ -69,6 +115,14 @@ def tools(engine):
     async def invoke(mission):
         from .workflow import run_mission
 
+        if "version" in mission:
+            out = await execute_program(engine, mission)
+            if len(json.dumps(out)) > 32000:
+                return dict(
+                    compiled=out["compiled"],
+                    error="output too large, narrow projection or submit graph for pagination",
+                )
+            return out
         if "workflow" in mission:
             if mission["workflow"] not in engine.workflows:
                 raise PermissionError("workflow disabled")
@@ -79,6 +133,8 @@ def tools(engine):
         from .workflow import Workflow
 
         return dict(
+            protocol=4,
+            backends=["graph", "workflow", "iterate"],
             workflow=Workflow.model_json_schema(),
             adapters=list(engine.workflows),
             types=engine.kinds(),
@@ -101,7 +157,18 @@ def tools(engine):
             for k, v in p.items()
         }
 
-    async def submit(mission: dict, mission_id: str = ""):
+    async def submit(mission: dict, mission_id: str = "", continuous: bool = False):
+        if "iterate" in mission:
+            if mission_id:
+                raise ValueError("range extension unsupported")
+            if continuous and not hasattr(engine, "stop_local"):
+                raise PermissionError("requires local service")
+            key = k.submit(mission, continuous=continuous)
+            if not hasattr(engine, "coordinator") or engine.coordinator.done():
+                engine.coordinator = asyncio.create_task(k.serve())
+            return k.status(key)
+        if "version" in mission:
+            raise ValueError("use run_mission for v4 graph and workflow")
         m = Mission.model_validate(mission)
         if mission_id:
             r, _ = jobs[mission_id]
@@ -117,11 +184,15 @@ def tools(engine):
 
     async def execute(mission: dict):
         info = await submit(mission)
+        if info["id"] not in jobs:
+            return info
         r, f = jobs[info["id"]]
         await asyncio.wait([f], timeout=1)
         return page(r)
 
     def inspect_job(mission_id: str):
+        if mission_id not in jobs:
+            return k.status(mission_id)
         return status(jobs[mission_id][0])
 
     def results(
@@ -131,6 +202,8 @@ def tools(engine):
         reference: str = "",
         start: int = 0,
     ):
+        if mission_id not in jobs:
+            return k.status(mission_id)
         r = jobs[mission_id][0]
         if reference:
             return {"chunk": json.dumps(r.results[reference])[start : start + 4096]}
@@ -138,6 +211,8 @@ def tools(engine):
 
     def control(action):
         async def change(mission_id: str):
+            if mission_id not in jobs:
+                return k.control(mission_id, action)
             r, f = jobs[mission_id]
             if not f.done():
                 if action == "cancel":
@@ -171,7 +246,14 @@ def tools(engine):
         execute=execute,
         status=inspect_job,
         results=results,
-        resources=resources,
+        resources=sample,
+        health=health,
+        workers=workers,
+        memory=memory,
+        profile=profile,
+        compile=compile_spec,
+        explain=compile_spec,
+        **({"stop": stop} if hasattr(engine, "stop_local") else {}),
         benchmark=benchmark,
         history=history,
         **{k: control(k) for k in ("pause", "resume", "cancel")},

@@ -7,6 +7,7 @@ from collections import OrderedDict
 from contextlib import asynccontextmanager
 
 import httpx
+
 from .reuse import Flights
 
 

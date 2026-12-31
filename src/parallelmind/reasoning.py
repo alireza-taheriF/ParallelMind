@@ -1,7 +1,9 @@
 """Scoped, opt-in reasoning. A host callback accepts a batch and a hard token ceiling."""
 
-import json, asyncio, math
-from dataclasses import dataclass, asdict
+import asyncio
+import json
+import math
+from dataclasses import asdict, dataclass
 from typing import Protocol
 
 

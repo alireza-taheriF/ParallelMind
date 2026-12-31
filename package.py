@@ -15,7 +15,12 @@ def files(p):
     )
 
 
-for name in ["parallelmind", "parallelmind-lite", "parallelmind-minimal","parallelmind-native"]:
+for name in [
+    "parallelmind",
+    "parallelmind-lite",
+    "parallelmind-minimal",
+    "parallelmind-native",
+]:
     with ZipFile(dist / (name + ".zip"), "w", ZIP_DEFLATED) as z:
         for f in files("skills/" + name):
             z.write(f, f.relative_to("skills"))

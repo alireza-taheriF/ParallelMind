@@ -174,7 +174,9 @@ def describe(spec, engine):
 
 
 async def execute_program(engine, spec, trace=None):
-    import asyncio, time
+    import asyncio
+    import time
+
     from .kernel import Kernel
     from .workflow import run_mission
 

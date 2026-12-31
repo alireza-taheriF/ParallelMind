@@ -91,30 +91,75 @@ def test_window():
 
     assert len(list(process([{}, {}, {}], [Op(op="window", k=2)]))) == 2
 
+
 @pytest.mark.asyncio
 async def test_sharing_and_changes(tmp_path):
     import sqlite3
+
     from parallelmind import Changes
     from parallelmind.network import Network
-    net=Network(share=True)
-    event=asyncio.Event()
+
+    net = Network(share=True)
+    event = asyncio.Event()
+
     async def fake(*args):
         await event.wait()
-        return b"safe",False
-    net._get=fake
-    a,b=[asyncio.create_task(net.get("https://example.org/")) for _ in range(2)]
+        return b"safe", False
+
+    net._get = fake
+    a, b = [asyncio.create_task(net.get("https://example.org/")) for _ in range(2)]
     await asyncio.sleep(0)
     a.cancel()
     event.set()
-    await asyncio.gather(a,return_exceptions=True)
-    assert (await b)[0]==b'safe' and net.flights.avoided==1 and not net.flights.pending
-    db=sqlite3.connect(tmp_path/'changes')
-    c=Changes(db,'a','v1',quota=1)
-    c.commit("k",1)
-    assert not c.changed("k",1) and c.changed("k",2)
-    assert Changes(db,'b','v1').changed("k",1)
-    c.commit("next",3)
-    assert c.changed("k",1)
+    await asyncio.gather(a, return_exceptions=True)
+    assert (
+        (await b)[0] == b"safe" and net.flights.avoided == 1 and not net.flights.pending
+    )
+    db = sqlite3.connect(tmp_path / "changes")
+    c = Changes(db, "a", "v1", quota=1)
+    c.commit("k", 1)
+    assert not c.changed("k", 1) and c.changed("k", 2)
+    assert Changes(db, "b", "v1").changed("k", 1)
+    c.commit("next", 3)
+    assert c.changed("k", 1)
     c.clear()
-    assert c.changed("next",3)
+    assert c.changed("next", 3)
     db.close()
+
+
+@pytest.mark.asyncio
+async def test_worker_loss():
+    from parallelmind.compiler import Range
+    from parallelmind.workers import Pool
+
+    pool = Pool(2)
+    try:
+        request = asyncio.create_task(pool.run(Range(count=10, wait_ms=10), 0, 10, 1))
+        await asyncio.sleep(0.01)
+        assert pool.health()[0]["busy"]
+        pool.workers[0][0].terminate()
+        assert await request == 45 and pool.retries == 1
+    finally:
+        pool.close()
+
+
+@pytest.mark.asyncio
+async def test_api_v4():
+    from parallelmind import Engine
+    from parallelmind.service import tools
+
+    e = Engine()
+    t = tools(e)
+    spec = dict(version=4, objective="test", iterate=dict(count=9))
+    assert t["health"]()["ok"] and t["compile"](spec)["logical"] == 9
+    assert (await t["run_mission"](spec))["sum"] == 36
+    key = (await t["submit"](spec))["id"]
+    try:
+        for _ in range(100):
+            if t["status"](key)["state"] == "finished":
+                break
+            await asyncio.sleep(0.01)
+        assert t["results"](key)["sum"] == 36
+    finally:
+        e.kernel.stop.set()
+        await e.coordinator
