@@ -1,3 +1,7 @@
+> **v0.4.0 development branch** · [Install and migrate](docs/v04.md) · [Evidence](reports/v04/README.md) · [Dot tests](docs/dot04.md) · [Native skill](skills/parallelmind-native/SKILL.md)
+>
+> **100 MCP calls → 1** on a local ranking task. **446,356 → 16,543 input tokens** in a synthetic representation test with no model inference. [Inspect the raw comparisons](reports/v04/tables.md). Published release links below still refer to v0.1.0.
+
 <p align="center"><a href="README.md">English</a>　·　<a href="README.fa.md">فارسی</a>　·　<a href="README.zh-CN.md">简体中文</a></p>
 
 ![ParallelMind](docs/parallelmind.svg)
@@ -17,13 +21,14 @@ Your agent decides what to do. **ParallelMind runs independent tasks together** 
 
 ## Watch it run
 
-Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and Git, then run these four commands.
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and Git, then run these commands.
 
 ```sh
-git clone https://github.com/alireza-taheriF/ParallelMind.git
+git clone -b v0.4/universal-execution-engine https://github.com/alireza-taheriF/ParallelMind.git
 cd ParallelMind
 uv sync --locked
 uv run parallelmind demo
+uv run parallelmind demo --live
 ```
 
 Watch the active IDs. At 0.20 seconds in the recorded parallel run, four tasks had already finished while eight were still in flight.
@@ -37,7 +42,7 @@ Watch the active IDs. At 0.20 seconds in the recorded parallel run, four tasks h
 
 | Start here | What you get |
 |---|---|
-| [MCP](docs/integration.md) | 12 tools over stdio. Submit a graph, track progress, page through results or cancel. Tested with the official Python client. |
+| [MCP](docs/integration.md) | 13 tools over stdio. Submit a graph, track progress, page through results or cancel. Tested with the official Python client. |
 | [Full skill](https://github.com/alireza-taheriF/ParallelMind/releases/download/v0.1.0/parallelmind.zip) · [Lite](https://github.com/alireza-taheriF/ParallelMind/releases/download/v0.1.0/parallelmind-lite.zip) | Bundled Python runtime or instructions only. See [host setup](docs/integration.md) for ChatGPT, Codex, Claude Code and Gemini CLI. |
 | [CLI](skills/parallelmind/references/tasks.md) · [HTTP](docs/integration.md) | Run JSON missions locally or use the optional bearer-authenticated loopback service. |
 

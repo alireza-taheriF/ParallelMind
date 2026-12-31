@@ -1,3 +1,5 @@
+> **v0.3 development branch** · [Migration and architecture](v03.md) · The following text documents the original v0.1 runtime. The new guide supersedes controller, network and locking details.
+
 # Execution model and trust boundary
 
 The host chooses semantics and constructs Task records. Mission validation rejects unknown envelope fields, invalid budgets, missing dependencies and cycles. Engine.plan groups by handler, lists roots, exact duplicate candidates and declared resources. Select the least privileged sufficient handler from capabilities. For example use document for word counts, an exact GET for a public text endpoint and a browser only for the controlled form fixture. There is no interpreter or shell task. The host supplies read-only named async functions via engine.registry and optional transport failure alternatives via engine.fallbacks. These Python callbacks are trusted application code.

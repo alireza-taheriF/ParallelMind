@@ -1,3 +1,18 @@
+> **نسخهٔ آزمایشی ۰٫۴** · [نتایج واقعی](reports/v04/README.md) · [راهنمای نصب و مهاجرت](docs/v04.md) · [آزمون‌های Dot](docs/dot04.md)
+
+برای دیدن اجرای هم‌زمان دو مأموریت، پس از نصب Git و uv این دستورها را اجرا کنید.
+
+~~~sh
+git clone -b v0.4/universal-execution-engine https://github.com/alireza-taheriF/ParallelMind.git
+cd ParallelMind
+uv sync --locked
+uv run parallelmind demo --live
+uv run parallelmind run examples/range.json
+uv run parallelmind benchmark --tokens
+~~~
+
+در خروجی، تعداد کارهای فعال و مجموع موقت هر مأموریت را ببینید. آزمایش داده‌های مصنوعی حجم ورودی را با شمارش توکن سنجید. هیچ مدلی فراخوانی نشد و صرفه‌جویی در سهمیهٔ حساب قابل اثبات نیست. اگر میزبان به اسکریپت‌ها دسترسی ندارد، بستهٔ parallelmind-native را امتحان کنید. لینک‌های انتشار قدیمی مربوط به نسخهٔ ۰٫۱ هستند.
+
 <p align="center"><a href="README.md">English</a>　·　<a href="README.fa.md">فارسی</a>　·　<a href="README.zh-CN.md">简体中文</a></p>
 
 ![ParallelMind](docs/parallelmind.svg)
@@ -24,7 +39,7 @@
 <div dir="ltr">
 
 ```sh
-git clone https://github.com/alireza-taheriF/ParallelMind.git
+git clone -b v0.4/universal-execution-engine https://github.com/alireza-taheriF/ParallelMind.git
 cd ParallelMind
 uv sync --locked
 uv run parallelmind demo
@@ -47,7 +62,7 @@ uv run parallelmind demo
 
 | مسیر شروع | امکانات |
 |---|---|
-| [MCP](docs/integration.md) | ۱۲ ابزار از طریق stdio برای ثبت کارها، پیگیری، دریافت صفحه‌ای نتایج و لغو اجرا. با کلاینت رسمی پایتون آزمایش شده است. |
+| [MCP](docs/integration.md) | ۱۳ ابزار از طریق stdio برای ثبت کارها، پیگیری، دریافت صفحه‌ای نتایج و لغو اجرا. با کلاینت رسمی پایتون آزمایش شده است. |
 | [اسکیل کامل](https://github.com/alireza-taheriF/ParallelMind/releases/download/v0.1.0/parallelmind.zip) · [سبک](https://github.com/alireza-taheriF/ParallelMind/releases/download/v0.1.0/parallelmind-lite.zip) | نسخهٔ کامل همراه با موتور پایتون است و نسخهٔ سبک فقط دستورالعمل دارد. [راهنمای اتصال](docs/integration.md) برای ChatGPT، Codex، Claude Code و Gemini CLI را بخوانید. |
 | [خط فرمان](skills/parallelmind/references/tasks.md) · [HTTP](docs/integration.md) | مأموریت JSON را محلی اجرا کنید یا با توکن دسترسی به سرویس محلی وصل شوید. |
 

@@ -1,3 +1,7 @@
+> **0.4 开发版** · [安装与迁移](docs/v04.md) · [实验数据](reports/v04/README.md) · [原生技能](skills/parallelmind-native/SKILL.md)
+>
+> 在当前分支运行 `uv sync --locked` 和 `uv run parallelmind demo --live`，观察两个任务的实时进度。合成数据实验只测量了输入表示的大小，未调用模型。下方发布链接仍指向 0.1 版。
+
 <p align="center"><a href="README.md">English</a>　·　<a href="README.fa.md">فارسی</a>　·　<a href="README.zh-CN.md">简体中文</a></p>
 
 ![ParallelMind](docs/parallelmind.svg)
@@ -20,7 +24,7 @@
 安装 [uv](https://docs.astral.sh/uv/getting-started/installation/) 和 Git，然后执行以下四条命令。
 
 ```sh
-git clone https://github.com/alireza-taheriF/ParallelMind.git
+git clone -b v0.4/universal-execution-engine https://github.com/alireza-taheriF/ParallelMind.git
 cd ParallelMind
 uv sync --locked
 uv run parallelmind demo
@@ -37,7 +41,7 @@ uv run parallelmind demo
 
 | 接入方式 | 能力 |
 |---|---|
-| [MCP](docs/integration.md) | 通过 stdio 提供 12 个工具，支持提交任务图、查询进度、分页读取和取消。已用官方 Python 客户端测试。 |
+| [MCP](docs/integration.md) | 通过 stdio 提供 13 个工具，支持提交任务图、查询进度、分页读取和取消。已用官方 Python 客户端测试。 |
 | [完整版技能](https://github.com/alireza-taheriF/ParallelMind/releases/download/v0.1.0/parallelmind.zip) · [轻量版](https://github.com/alireza-taheriF/ParallelMind/releases/download/v0.1.0/parallelmind-lite.zip) | 完整版含 Python 运行时，轻量版仅含指令。参阅 ChatGPT、Codex、Claude Code 和 Gemini CLI 的[接入指南](docs/integration.md)。 |
 | [命令行](skills/parallelmind/references/tasks.md) · [HTTP](docs/integration.md) | 在本地执行 JSON 任务，或使用带令牌认证的本机 HTTP 服务。 |
 
