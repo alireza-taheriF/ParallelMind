@@ -6,6 +6,7 @@ import time
 import uuid
 
 from .compiler import Program, compile_program
+from .policy import Admission
 
 
 async def compute(r, i):
@@ -35,7 +36,7 @@ async def chunk(r, start, size, width):
 
 
 class Kernel:
-    def __init__(self, path, slots=32, missions=8):
+    def __init__(self, path, slots=32, missions=8, policy="fair", runner=None):
         if min(slots, missions) < 1:
             raise ValueError("positive limits required")
         self.slots, self.missions = slots, missions
@@ -45,6 +46,13 @@ class Kernel:
   CREATE TABLE IF NOT EXISTS queue(id TEXT PRIMARY KEY,spec TEXT,status TEXT,priority INT,cursor INT,total TEXT,due REAL,deadline REAL,turn REAL DEFAULT 0,epoch INT DEFAULT 0);
   CREATE INDEX IF NOT EXISTS schedule ON queue(status,turn,due);
   """)
+        self.db.execute(
+            "CREATE TABLE IF NOT EXISTS costs(kind TEXT PRIMARY KEY,ema REAL,attempts INT,errors INT)"
+        )
+        self.policy = Admission(policy, slots) if isinstance(policy, str) else policy
+        self.limit = getattr(self.policy, "limit", slots)
+        self.runner = runner or chunk
+        self.admission_s = 0
         self.active = {}
         self.running = 0
         self.peak = 0
@@ -114,7 +122,7 @@ class Kernel:
             ).fetchone()[0],
             active=len(self.active),
             running=self.running,
-            limit=self.slots,
+            limit=self.limit,
             peak=self.peak,
             completed=self.completed,
             throughput=self.completed / max(0.001, time.monotonic() - self.started),
@@ -125,9 +133,11 @@ class Kernel:
         i = row["cursor"]
         r = p.iterate
         n = min(r.count - i, p.limits.batch)
+        begin = time.monotonic()
+        failed = False
         try:
             async with asyncio.timeout(max(0.00001, row["deadline"] - time.time())):
-                value = await chunk(r, i, n, width)
+                value = await self.runner(r, i, n, width)
             now = time.time()
             state = (
                 "queued"
@@ -154,10 +164,26 @@ class Kernel:
                 ).rowcount
             self.completed += n * changed
         except Exception as exc:
+            failed = True
             with self.db:
                 self.db.execute(
                     "update queue set status=? where id=? and status='queued'",
                     ("expired" if isinstance(exc, TimeoutError) else "failed", key),
+                )
+
+        finally:
+            elapsed = time.monotonic() - begin
+            self.limit = min(
+                self.slots,
+                max(
+                    1,
+                    self.policy.observe(elapsed, failed, r.count - i, len(self.active)),
+                ),
+            )
+            with self.db:
+                self.db.execute(
+                    "insert into costs values(?,?,1,?) on conflict(kind) do update set ema=.8*ema+.2*excluded.ema,attempts=attempts+1,errors=errors+excluded.errors",
+                    (r.operation, elapsed / n, int(failed)),
                 )
 
     def release(self, key, task):
@@ -166,6 +192,7 @@ class Kernel:
             task.result()
 
     async def tick(self):
+        tick = time.monotonic()
         now = time.time()
         with self.db:
             self.db.execute(
@@ -187,28 +214,41 @@ class Kernel:
                     ("queued" if end > now else "expired", end, row["id"]),
                 )
         rows = self.db.execute(
-            "select * from queue where status='queued' order by turn,priority desc,rowid limit ?",
+            "select rowid as seq,* from queue where status='queued' order by turn,priority desc,rowid limit ?",
             (2 * self.missions,),
         ).fetchall()
+        costs = dict(self.db.execute("select kind,ema from costs"))
+
+        def rank(row):
+            r = Program.model_validate_json(row["spec"]).iterate
+            return self.policy.order(
+                row,
+                (r.count - row["cursor"])
+                * (r.wait_ms / 1000 + costs.get(r.operation, 1e-5)),
+            )
+
+        if len(rows) > 1:
+            rows.sort(key=rank)
         for row in rows:
             key = row["id"]
             if key in self.active:
                 continue
-            if self.running >= self.slots or len(self.active) >= self.missions:
+            if self.running >= self.limit or len(self.active) >= self.missions:
                 break
             p = Program.model_validate_json(row["spec"])
             width = min(
                 p.limits.workers,
                 p.limits.batch,
                 p.iterate.count - row["cursor"],
-                self.slots - self.running,
-                max(1, self.slots // min(len(rows), self.missions)),
+                self.limit - self.running,
+                max(1, self.limit // min(len(rows), self.missions)),
             )
             f = asyncio.create_task(self.execute(row, p, width))
             self.active[key] = (width, f)
             self.running += width
             self.peak = max(self.peak, self.running)
             f.add_done_callback(lambda t, k=key: self.release(k, t))
+        self.admission_s += time.monotonic() - tick
         if self.active:
             await asyncio.wait(
                 [v[1] for v in self.active.values()],
