@@ -1,0 +1,54 @@
+name: Attach verified v0.6.0 packages to the existing draft
+on:
+  push:
+    branches: [release/v0.6.0-assets]
+permissions:
+  contents: read
+jobs:
+  build:
+    if: github.repository == 'alireza-taheriF/ParallelMind'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/v0.6.0
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = 67b56f65a86ce4a026ee0e0e876b573d3f776e84
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked && uv run --frozen pytest -q
+      - run: python package.py
+      - run: cd dist && sha256sum *.zip *.whl > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-release
+          path: dist/
+          retention-days: 1
+  attach:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-release
+          path: dist
+      - name: Only attach to the empty draft and verify the round trip
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh api repos/$GH_REPO/releases/506211906 | jq -e '.draft and .tag_name=="v0.6.0" and (.assets|length==0)'
+          sha256sum -c SHA256SUMS
+          gh release upload v0.6.0 *.zip *.whl SHA256SUMS
+          gh release download v0.6.0 --dir downloaded
+          cmp SHA256SUMS downloaded/SHA256SUMS
+          cd downloaded
+          sha256sum -c SHA256SUMS
