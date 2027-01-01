@@ -1,0 +1,1194 @@
+{
+  "episodes": [
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "policy": "resource",
+      "trial": 0,
+      "seconds": 0.37781464900012907,
+      "mean_completion": 0.2983574639000608,
+      "rss": 37445632,
+      "peak": 10,
+      "quality": 1,
+      "recall": 1,
+      "tokens": 0,
+      "errors": 0,
+      "authorized": true,
+      "rate_ok": true
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "policy": "fixed",
+      "trial": 0,
+      "seconds": 0.15919541900007061,
+      "mean_completion": 0.11785060460008481,
+      "rss": 37453824,
+      "peak": 12,
+      "quality": 1,
+      "recall": 1,
+      "tokens": 0,
+      "errors": 0,
+      "authorized": true,
+      "rate_ok": true
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "policy": "aimd",
+      "trial": 0,
+      "seconds": 0.3783792970000377,
+      "mean_completion": 0.28979588590004823,
+      "rss": 37453824,
+      "peak": 9,
+      "quality": 1,
+      "recall": 1,
+      "tokens": 0,
+      "errors": 0,
+      "authorized": true,
+      "rate_ok": true
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "policy": "shortest",
+      "trial": 0,
+      "seconds": 0.17249750899986793,
+      "mean_completion": 0.09251028569995015,
+      "rss": 37453824,
+      "peak": 12,
+      "quality": 1,
+      "recall": 1,
+      "tokens": 0,
+      "errors": 0,
+      "authorized": true,
+      "rate_ok": true
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "policy": "hybrid",
+      "trial": 0,
+      "seconds": 0.15909346500006905,
+      "mean_completion": 0.11342720140000892,
+      "rss": 37453824,
+      "peak": 12,
+      "quality": 1,
+      "recall": 1,
+      "tokens": 0,
+      "errors": 0,
+      "authorized": true,
+      "rate_ok": true
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "policy": "fair",
+      "trial": 0,
+      "seconds": 0.42752124699995875,
+      "mean_completion": 0.2804419510000116,
+      "rss": 37453824,
+      "peak": 12,
+      "quality": 1,
+      "recall": 1,
+      "tokens": 0,
+      "errors": 0,
+      "authorized": true,
+      "rate_ok": true
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "policy": "throughput",
+      "trial": 0,
+      "seconds": 0.3700468060001185,
+      "mean_completion": 0.29005606370010356,
+      "rss": 37457920,
+      "peak": 10,
+      "quality": 1,
+      "recall": 1,
+      "tokens": 0,
+      "errors": 0,
+      "authorized": true,
+      "rate_ok": true
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "policy": "latency",
+      "trial": 0,
+      "seconds": 0.37583496100000957,
+      "mean_completion": 0.2852477970999644,
+      "rss": 37462016,
+      "peak": 8,
+      "quality": 1,
+      "recall": 1,
+      "tokens": 0,
+      "errors": 0,
+      "authorized": true,
+      "rate_ok": true
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "policy": "priority",
+      "trial": 0,
+      "seconds": 0.18392861000006633,
+      "mean_completion": 0.117745178900077,
+      "rss": 37466112,
+      "peak": 12,
+      "quality": 1,
+      "recall": 1,
+      "tokens": 0,
+      "errors": 0,
+      "authorized": true,
+      "rate_ok": true
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "policy": "critical",
+      "trial": 0,
+      "seconds": 0.15584961800004749,
+      "mean_completion": 0.13573023719998217,
+      "rss": 37470208,
+      "peak": 12,
+      "quality": 1,
+      "recall": 1,
+      "tokens": 0,
+      "errors": 0,
+      "authorized": true,
+      "rate_ok": true
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "policy": "fifo",
+      "trial": 0,
+      "seconds": 0.15646088399989821,
+      "mean_completion": 0.08810524559996794,
+      "rss": 37482496,
+      "peak": 12,
+      "quality": 1,
+      "recall": 1,
+      "tokens": 0,
+      "errors": 0,
+      "authorized": true,
+      "rate_ok": true
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "policy": "fair",
+      "trial": 1,
+      "seconds": 0.17830112900014683,
+      "mean_completion": 0.12739044300005845,
+      "rss": 37494784,
+      "peak": 12,
+      "quality": 1,
+      "recall": 1,
+      "tokens": 0,
+      "errors": 0,
+      "authorized": true,
+      "rate_ok": true
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "policy": "fifo",
+      "trial": 1,
+      "seconds": 0.172476437999876,
+      "mean_completion": 0.10541812679996383,
+      "rss": 37502976,
+      "peak": 12,
+      "quality": 1,
+      "recall": 1,
+      "tokens": 0,
+      "errors": 0,
+      "authorized": true,
+      "rate_ok": true
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "policy": "fixed",
+      "trial": 1,
+      "seconds": 0.16498191300001963,
+      "mean_completion": 0.12163342349995218,
+      "rss": 37519360,
+      "peak": 12,
+      "quality": 1,
+      "recall": 1,
+      "tokens": 0,
+      "errors": 0,
+      "authorized": true,
+      "rate_ok": true
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "policy": "shortest",
+      "trial": 1,
+      "seconds": 0.1634640859999763,
+      "mean_completion": 0.08695200540005317,
+      "rss": 37531648,
+      "peak": 12,
+      "quality": 1,
+      "recall": 1,
+      "tokens": 0,
+      "errors": 0,
+      "authorized": true,
+      "rate_ok": true
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "policy": "latency",
+      "trial": 1,
+      "seconds": 1.5044138870000552,
+      "mean_completion": 1.1395291965000751,
+      "rss": 37535744,
+      "peak": 4,
+      "quality": 1,
+      "recall": 1,
+      "tokens": 0,
+      "errors": 0,
+      "authorized": true,
+      "rate_ok": true
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "policy": "aimd",
+      "trial": 1,
+      "seconds": 0.42613466000011613,
+      "mean_completion": 0.3389873924000767,
+      "rss": 37552128,
+      "peak": 9,
+      "quality": 1,
+      "recall": 1,
+      "tokens": 0,
+      "errors": 0,
+      "authorized": true,
+      "rate_ok": true
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "policy": "hybrid",
+      "trial": 1,
+      "seconds": 0.20720821999998407,
+      "mean_completion": 0.15273021150003388,
+      "rss": 37556224,
+      "peak": 12,
+      "quality": 1,
+      "recall": 1,
+      "tokens": 0,
+      "errors": 0,
+      "authorized": true,
+      "rate_ok": true
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "policy": "throughput",
+      "trial": 1,
+      "seconds": 0.9207344590001867,
+      "mean_completion": 0.6550389078001444,
+      "rss": 37556224,
+      "peak": 4,
+      "quality": 1,
+      "recall": 1,
+      "tokens": 0,
+      "errors": 0,
+      "authorized": true,
+      "rate_ok": true
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "policy": "priority",
+      "trial": 1,
+      "seconds": 0.18741259300009006,
+      "mean_completion": 0.11788012730003175,
+      "rss": 37556224,
+      "peak": 12,
+      "quality": 1,
+      "recall": 1,
+      "tokens": 0,
+      "errors": 0,
+      "authorized": true,
+      "rate_ok": true
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "policy": "resource",
+      "trial": 1,
+      "seconds": 0.3993719670002065,
+      "mean_completion": 0.3137090116001218,
+      "rss": 37560320,
+      "peak": 10,
+      "quality": 1,
+      "recall": 1,
+      "tokens": 0,
+      "errors": 0,
+      "authorized": true,
+      "rate_ok": true
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "policy": "critical",
+      "trial": 1,
+      "seconds": 0.1929183209999792,
+      "mean_completion": 0.16763285269994413,
+      "rss": 37564416,
+      "peak": 12,
+      "quality": 1,
+      "recall": 1,
+      "tokens": 0,
+      "errors": 0,
+      "authorized": true,
+      "rate_ok": true
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "policy": "fixed",
+      "trial": 2,
+      "seconds": 0.16005984899993564,
+      "mean_completion": 0.11502116970002589,
+      "rss": 37564416,
+      "peak": 12,
+      "quality": 1,
+      "recall": 1,
+      "tokens": 0,
+      "errors": 0,
+      "authorized": true,
+      "rate_ok": true
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "policy": "latency",
+      "trial": 2,
+      "seconds": 0.45520758700013175,
+      "mean_completion": 0.3375843699001052,
+      "rss": 37564416,
+      "peak": 8,
+      "quality": 1,
+      "recall": 1,
+      "tokens": 0,
+      "errors": 0,
+      "authorized": true,
+      "rate_ok": true
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "policy": "aimd",
+      "trial": 2,
+      "seconds": 0.6365960780001387,
+      "mean_completion": 0.5293989972000872,
+      "rss": 37572608,
+      "peak": 9,
+      "quality": 1,
+      "recall": 1,
+      "tokens": 0,
+      "errors": 0,
+      "authorized": true,
+      "rate_ok": true
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "policy": "shortest",
+      "trial": 2,
+      "seconds": 0.19272784399981902,
+      "mean_completion": 0.10343378039988238,
+      "rss": 37580800,
+      "peak": 12,
+      "quality": 1,
+      "recall": 1,
+      "tokens": 0,
+      "errors": 0,
+      "authorized": true,
+      "rate_ok": true
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "policy": "throughput",
+      "trial": 2,
+      "seconds": 0.3837275379999028,
+      "mean_completion": 0.2957122422999646,
+      "rss": 37588992,
+      "peak": 10,
+      "quality": 1,
+      "recall": 1,
+      "tokens": 0,
+      "errors": 0,
+      "authorized": true,
+      "rate_ok": true
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "policy": "critical",
+      "trial": 2,
+      "seconds": 0.18177992899995843,
+      "mean_completion": 0.16064647030000287,
+      "rss": 37588992,
+      "peak": 12,
+      "quality": 1,
+      "recall": 1,
+      "tokens": 0,
+      "errors": 0,
+      "authorized": true,
+      "rate_ok": true
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "policy": "priority",
+      "trial": 2,
+      "seconds": 0.164215140999886,
+      "mean_completion": 0.10726879729986649,
+      "rss": 37588992,
+      "peak": 12,
+      "quality": 1,
+      "recall": 1,
+      "tokens": 0,
+      "errors": 0,
+      "authorized": true,
+      "rate_ok": true
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "policy": "hybrid",
+      "trial": 2,
+      "seconds": 0.16682502800017573,
+      "mean_completion": 0.11799459850010408,
+      "rss": 37597184,
+      "peak": 12,
+      "quality": 1,
+      "recall": 1,
+      "tokens": 0,
+      "errors": 0,
+      "authorized": true,
+      "rate_ok": true
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "policy": "resource",
+      "trial": 2,
+      "seconds": 0.3743962470000497,
+      "mean_completion": 0.29166630960003204,
+      "rss": 37597184,
+      "peak": 10,
+      "quality": 1,
+      "recall": 1,
+      "tokens": 0,
+      "errors": 0,
+      "authorized": true,
+      "rate_ok": true
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "policy": "fifo",
+      "trial": 2,
+      "seconds": 0.15323353000007955,
+      "mean_completion": 0.08603149039997789,
+      "rss": 37597184,
+      "peak": 12,
+      "quality": 1,
+      "recall": 1,
+      "tokens": 0,
+      "errors": 0,
+      "authorized": true,
+      "rate_ok": true
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "policy": "fair",
+      "trial": 2,
+      "seconds": 0.20971479800005,
+      "mean_completion": 0.1483600258000024,
+      "rss": 37601280,
+      "peak": 12,
+      "quality": 1,
+      "recall": 1,
+      "tokens": 0,
+      "errors": 0,
+      "authorized": true,
+      "rate_ok": true
+    }
+  ],
+  "replay": [
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "action": "fifo",
+      "metrics": [
+        0.15323353000007955,
+        0.0,
+        0.1400604248046875,
+        0.0
+      ],
+      "J": 0.29329395480476705,
+      "reward": -0.29329395480476705,
+      "pareto": true
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "action": "critical",
+      "metrics": [
+        0.15584961800004749,
+        0.0,
+        0.13958740234375,
+        0.0
+      ],
+      "J": 0.2954370203437975,
+      "reward": -0.2954370203437975,
+      "pareto": true
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "action": "fifo",
+      "metrics": [
+        0.15646088399989821,
+        0.0,
+        0.1396331787109375,
+        0.0
+      ],
+      "J": 0.2960940627108357,
+      "reward": -0.2960940627108357,
+      "pareto": false
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "action": "hybrid",
+      "metrics": [
+        0.15909346500006905,
+        0.0,
+        0.1395263671875,
+        0.0
+      ],
+      "J": 0.29861983218756905,
+      "reward": -0.29861983218756905,
+      "pareto": true
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "action": "fixed",
+      "metrics": [
+        0.15919541900007061,
+        0.0,
+        0.1395263671875,
+        0.0
+      ],
+      "J": 0.2987217861875706,
+      "reward": -0.2987217861875706,
+      "pareto": false
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "action": "fixed",
+      "metrics": [
+        0.16005984899993564,
+        0.0,
+        0.1399383544921875,
+        0.0
+      ],
+      "J": 0.29999820349212314,
+      "reward": -0.29999820349212314,
+      "pareto": false
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "action": "shortest",
+      "metrics": [
+        0.1634640859999763,
+        0.0,
+        0.1398162841796875,
+        0.0
+      ],
+      "J": 0.3032803701796638,
+      "reward": -0.3032803701796638,
+      "pareto": false
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "action": "priority",
+      "metrics": [
+        0.164215140999886,
+        0.0,
+        0.1400299072265625,
+        0.0
+      ],
+      "J": 0.3042450482264485,
+      "reward": -0.3042450482264485,
+      "pareto": false
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "action": "fixed",
+      "metrics": [
+        0.16498191300001963,
+        0.0,
+        0.1397705078125,
+        0.0
+      ],
+      "J": 0.30475242081251963,
+      "reward": -0.30475242081251963,
+      "pareto": false
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "action": "hybrid",
+      "metrics": [
+        0.16682502800017573,
+        0.0,
+        0.1400604248046875,
+        0.0
+      ],
+      "J": 0.30688545280486323,
+      "reward": -0.30688545280486323,
+      "pareto": false
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "action": "shortest",
+      "metrics": [
+        0.17249750899986793,
+        0.0,
+        0.1395263671875,
+        0.0
+      ],
+      "J": 0.31202387618736793,
+      "reward": -0.31202387618736793,
+      "pareto": false
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "action": "fifo",
+      "metrics": [
+        0.172476437999876,
+        0.0,
+        0.13970947265625,
+        0.0
+      ],
+      "J": 0.312185910656126,
+      "reward": -0.312185910656126,
+      "pareto": false
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "action": "fair",
+      "metrics": [
+        0.17830112900014683,
+        0.0,
+        0.139678955078125,
+        0.0
+      ],
+      "J": 0.31798008407827183,
+      "reward": -0.31798008407827183,
+      "pareto": false
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "action": "critical",
+      "metrics": [
+        0.18177992899995843,
+        0.0,
+        0.1400299072265625,
+        0.0
+      ],
+      "J": 0.32180983622652093,
+      "reward": -0.32180983622652093,
+      "pareto": false
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "action": "priority",
+      "metrics": [
+        0.18392861000006633,
+        0.0,
+        0.1395721435546875,
+        0.0
+      ],
+      "J": 0.32350075355475383,
+      "reward": -0.32350075355475383,
+      "pareto": false
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "action": "priority",
+      "metrics": [
+        0.18741259300009006,
+        0.0,
+        0.1399078369140625,
+        0.0
+      ],
+      "J": 0.32732042991415256,
+      "reward": -0.32732042991415256,
+      "pareto": false
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "action": "shortest",
+      "metrics": [
+        0.19272784399981902,
+        0.0,
+        0.1399993896484375,
+        0.0
+      ],
+      "J": 0.3327272336482565,
+      "reward": -0.3327272336482565,
+      "pareto": false
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "action": "critical",
+      "metrics": [
+        0.1929183209999792,
+        0.0,
+        0.1399383544921875,
+        0.0
+      ],
+      "J": 0.3328566754921667,
+      "reward": -0.3328566754921667,
+      "pareto": false
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "action": "hybrid",
+      "metrics": [
+        0.20720821999998407,
+        0.0,
+        0.1399078369140625,
+        0.0
+      ],
+      "J": 0.34711605691404657,
+      "reward": -0.34711605691404657,
+      "pareto": false
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "action": "fair",
+      "metrics": [
+        0.20971479800005,
+        0.0,
+        0.14007568359375,
+        0.0
+      ],
+      "J": 0.3497904815938,
+      "reward": -0.3497904815938,
+      "pareto": false
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "action": "throughput",
+      "metrics": [
+        0.3700468060001185,
+        0.0,
+        0.1395416259765625,
+        0.0
+      ],
+      "J": 0.509588431976681,
+      "reward": -0.509588431976681,
+      "pareto": false
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "action": "resource",
+      "metrics": [
+        0.3743962470000497,
+        0.0,
+        0.1400604248046875,
+        0.0
+      ],
+      "J": 0.5144566718047372,
+      "reward": -0.5144566718047372,
+      "pareto": false
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "action": "latency",
+      "metrics": [
+        0.37583496100000957,
+        0.0,
+        0.139556884765625,
+        0.0
+      ],
+      "J": 0.5153918457656346,
+      "reward": -0.5153918457656346,
+      "pareto": false
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "action": "resource",
+      "metrics": [
+        0.37781464900012907,
+        0.0,
+        0.139495849609375,
+        0.0
+      ],
+      "J": 0.5173104986095041,
+      "reward": -0.5173104986095041,
+      "pareto": true
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "action": "aimd",
+      "metrics": [
+        0.3783792970000377,
+        0.0,
+        0.1395263671875,
+        0.0
+      ],
+      "J": 0.5179056641875377,
+      "reward": -0.5179056641875377,
+      "pareto": false
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "action": "throughput",
+      "metrics": [
+        0.3837275379999028,
+        0.0,
+        0.1400299072265625,
+        0.0
+      ],
+      "J": 0.5237574452264653,
+      "reward": -0.5237574452264653,
+      "pareto": false
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "action": "resource",
+      "metrics": [
+        0.3993719670002065,
+        0.0,
+        0.139923095703125,
+        0.0
+      ],
+      "J": 0.5392950627033315,
+      "reward": -0.5392950627033315,
+      "pareto": false
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "action": "aimd",
+      "metrics": [
+        0.42613466000011613,
+        0.0,
+        0.139892578125,
+        0.0
+      ],
+      "J": 0.5660272381251161,
+      "reward": -0.5660272381251161,
+      "pareto": false
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "action": "fair",
+      "metrics": [
+        0.42752124699995875,
+        0.0,
+        0.1395263671875,
+        0.0
+      ],
+      "J": 0.5670476141874587,
+      "reward": -0.5670476141874587,
+      "pareto": false
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "action": "latency",
+      "metrics": [
+        0.45520758700013175,
+        0.0,
+        0.1399383544921875,
+        0.0
+      ],
+      "J": 0.5951459414923193,
+      "reward": -0.5951459414923193,
+      "pareto": false
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "action": "aimd",
+      "metrics": [
+        0.6365960780001387,
+        0.0,
+        0.1399688720703125,
+        0.0
+      ],
+      "J": 0.7765649500704512,
+      "reward": -0.7765649500704512,
+      "pareto": false
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "action": "throughput",
+      "metrics": [
+        0.9207344590001867,
+        0.0,
+        0.1399078369140625,
+        0.0
+      ],
+      "J": 1.0606422959142492,
+      "reward": -1.0606422959142492,
+      "pareto": false
+    },
+    {
+      "state": {
+        "missions": 10,
+        "slots": 12,
+        "operations": 600
+      },
+      "action": "latency",
+      "metrics": [
+        1.5044138870000552,
+        0.0,
+        0.13983154296875,
+        0.0
+      ],
+      "J": 1.6442454299688052,
+      "reward": -1.6442454299688052,
+      "pareto": false
+    }
+  ]
+}

@@ -3,14 +3,14 @@ revision = 5
 requires-python = ">=3.11"
 resolution-markers = [
     "python_full_version >= '3.15' and platform_python_implementation != 'PyPy' and sys_platform == 'win32'",
+    "python_full_version >= '3.15' and platform_python_implementation != 'PyPy' and sys_platform != 'win32'",
     "python_full_version == '3.14.*' and platform_python_implementation != 'PyPy' and sys_platform == 'win32'",
     "python_full_version >= '3.14' and platform_python_implementation == 'PyPy' and sys_platform == 'win32'",
-    "python_full_version >= '3.15' and platform_python_implementation != 'PyPy' and sys_platform != 'win32'",
     "python_full_version == '3.14.*' and platform_python_implementation != 'PyPy' and sys_platform != 'win32'",
     "python_full_version >= '3.14' and platform_python_implementation == 'PyPy' and sys_platform != 'win32'",
     "python_full_version >= '3.12' and python_full_version < '3.14' and sys_platform == 'win32'",
-    "python_full_version < '3.12' and sys_platform == 'win32'",
     "python_full_version >= '3.12' and python_full_version < '3.14' and sys_platform != 'win32'",
+    "python_full_version < '3.12' and sys_platform == 'win32'",
     "python_full_version < '3.12' and sys_platform != 'win32'",
 ]
 
@@ -516,7 +516,7 @@ wheels = [
 
 [[package]]
 name = "parallelmind"
-version = "0.1.0"
+version = "0.6.0"
 source = { editable = "." }
 dependencies = [
     { name = "httpx" },
@@ -552,7 +552,7 @@ requires-dist = [
     { name = "defusedxml", marker = "extra == 'all'" },
     { name = "fastapi", marker = "extra == 'all'" },
     { name = "httpx" },
-    { name = "mcp", marker = "extra == 'all'", specifier = ">=1.12,<2" },
+    { name = "mcp", marker = "extra == 'all'", specifier = ">=1.30.0,<2" },
     { name = "openpyxl", marker = "extra == 'all'" },
     { name = "playwright", marker = "extra == 'all'" },
     { name = "psutil" },
@@ -565,7 +565,7 @@ provides-extras = ["all"]
 dev = [
     { name = "defusedxml" },
     { name = "fastapi" },
-    { name = "mcp", specifier = ">=1.12,<2" },
+    { name = "mcp", specifier = ">=1.30.0,<2" },
     { name = "openpyxl" },
     { name = "playwright" },
     { name = "pytest" },
@@ -1057,9 +1057,9 @@ version = "2026.12.2"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
     "python_full_version >= '3.15' and platform_python_implementation != 'PyPy' and sys_platform == 'win32'",
+    "python_full_version >= '3.15' and platform_python_implementation != 'PyPy' and sys_platform != 'win32'",
     "python_full_version == '3.14.*' and platform_python_implementation != 'PyPy' and sys_platform == 'win32'",
     "python_full_version >= '3.14' and platform_python_implementation == 'PyPy' and sys_platform == 'win32'",
-    "python_full_version >= '3.15' and platform_python_implementation != 'PyPy' and sys_platform != 'win32'",
     "python_full_version == '3.14.*' and platform_python_implementation != 'PyPy' and sys_platform != 'win32'",
     "python_full_version >= '3.14' and platform_python_implementation == 'PyPy' and sys_platform != 'win32'",
     "python_full_version >= '3.12' and python_full_version < '3.14' and sys_platform == 'win32'",

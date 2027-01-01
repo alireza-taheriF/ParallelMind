@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 336" font-family="DejaVu Sans,sans-serif">
+<defs><linearGradient id="b" x2="1" y2="0.2"><stop stop-color="#0a1328"/><stop offset="1" stop-color="#192747"/></linearGradient><pattern id="p" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#6682ab" opacity=".31"/></pattern></defs>
+<rect width="1280" height="336" rx="24" fill="url(#b)"/><rect x="660" width="600" height="336" fill="url(#p)"/>
+<g fill="none" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" transform="translate(42 80) scale(.96)"><path stroke="#a691ff" d="M29 103V47q0-18 18-18h32a22 22 0 0 1 0 44H62"/><path stroke="#4ae7c4" d="M49 103V56q0-7 7-7h22M69 103V92h10q20 0 33-16"/></g>
+<text x="180" y="168" fill="#f8fbff" font-size="70" font-weight="bold" letter-spacing="-4">ParallelMind</text>
+<text x="73" y="244" fill="#abc2e5" font-size="23">One mission. Independent workers. A compact result.</text>
+<g fill="none" stroke-width="4" stroke="#657aa6"><path d="M733 168H1185"/><path d="M733 168C821 168 803 62 892 62H1030C1116 62 1098 168 1185 168M733 168C821 168 803 274 892 274H1030C1116 274 1098 168 1185 168"/><path d="M733 168C821 168 807 115 892 115H1030C1116 115 1098 168 1185 168M733 168C821 168 807 221 892 221H1030C1116 221 1098 168 1185 168"/></g>
+<g fill="#4ae7c4"><rect x="890" y="52" width="80" height="20" rx="10"/><rect x="968" y="105" width="62" height="20" rx="10"/><rect x="912" y="211" width="83" height="20" rx="10"/><circle cx="1185" cy="168" r="16"/></g><g fill="#ae99ff"><rect x="864" y="158" width="100" height="20" rx="10"/><rect x="957" y="264" width="66" height="20" rx="10"/><circle cx="733" cy="168" r="16"/></g></svg>

@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: parallelmind-cloud
+    runtime: python
+    region: frankfurt
+    plan: free
+    branch: v0.5/render-supabase
+    autoDeployTrigger: "off"
+    buildCommand: pip install . -r cloud/requirements.txt
+    startCommand: uvicorn cloud.app:create_app --factory --host 0.0.0.0 --port $PORT --workers 1
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.10
+      - key: PM_DATABASE_URL
+        sync: false
+      - key: PM_TOKEN
+        generateValue: true

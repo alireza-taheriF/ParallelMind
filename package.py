@@ -15,17 +15,28 @@ def files(p):
     )
 
 
-for name in ["parallelmind", "parallelmind-lite"]:
+for name in [
+    "parallelmind",
+    "parallelmind-lite",
+    "parallelmind-minimal",
+    "parallelmind-native",
+]:
     with ZipFile(dist / (name + ".zip"), "w", ZIP_DEFLATED) as z:
         for f in files("skills/" + name):
             z.write(f, f.relative_to("skills"))
         if name == "parallelmind":
+            z.write(
+                "skills/parallelmind-minimal/scripts/minimal.py",
+                "parallelmind/scripts/minimal.py",
+            )
             for f in files("src/parallelmind"):
                 z.write(f, "parallelmind/scripts/" + str(f.relative_to("src")))
             z.write("LICENSE", "parallelmind/LICENSE")
 with ZipFile(dist / "ParallelMind-source.zip", "w", ZIP_DEFLATED) as z:
     for directory in (
-        ".github/workflows",
+        ".github",
+        "marketing",
+        "cloud",
         "src",
         "skills",
         "examples",
@@ -35,9 +46,20 @@ with ZipFile(dist / "ParallelMind-source.zip", "w", ZIP_DEFLATED) as z:
         "reports",
     ):
         for f in files(directory):
+            if f.as_posix().startswith("reports/jobs"):
+                continue
             z.write(f, "parallelmind/" + str(f))
     for f in [
         "README.md",
+        "README.es.md",
+        "README.ja.md",
+        "CODE_OF_CONDUCT.md",
+        "CONTRIBUTING.md",
+        "SECURITY.md",
+        "ROADMAP.md",
+        "render.yaml",
+        "README.fa.md",
+        "README.zh-CN.md",
         "LICENSE",
         "CHANGELOG.md",
         "pyproject.toml",

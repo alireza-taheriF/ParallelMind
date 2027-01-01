@@ -1,0 +1,12 @@
+{"trial": 0, "share": false, "warm": false, "avoided": 0, "seconds": 0.5893886430001203, "conditional": 8}
+{"trial": 0, "share": false, "warm": true, "avoided": 0, "seconds": 0.3949869530001706, "conditional": 10}
+{"trial": 0, "share": true, "warm": false, "avoided": 9, "seconds": 0.10306271699982972, "conditional": 0}
+{"trial": 0, "share": true, "warm": true, "avoided": 9, "seconds": 0.12133502999995471, "conditional": 10}
+{"trial": 1, "share": false, "warm": false, "avoided": 0, "seconds": 0.41646575899994787, "conditional": 8}
+{"trial": 1, "share": false, "warm": true, "avoided": 0, "seconds": 0.46499832399990737, "conditional": 10}
+{"trial": 1, "share": true, "warm": false, "avoided": 9, "seconds": 0.14741302499987796, "conditional": 0}
+{"trial": 1, "share": true, "warm": true, "avoided": 9, "seconds": 0.1622098709999591, "conditional": 10}
+{"trial": 2, "share": false, "warm": false, "avoided": 0, "seconds": 0.3983266799998546, "conditional": 8}
+{"trial": 2, "share": false, "warm": true, "avoided": 0, "seconds": 0.5546947640000326, "conditional": 10}
+{"trial": 2, "share": true, "warm": false, "avoided": 9, "seconds": 0.33835419599995475, "conditional": 0}
+{"trial": 2, "share": true, "warm": true, "avoided": 9, "seconds": 0.10423193900010119, "conditional": 10}

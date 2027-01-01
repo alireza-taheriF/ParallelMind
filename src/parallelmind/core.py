@@ -6,8 +6,9 @@ import time
 import uuid
 from typing import Literal
 
-import psutil
 from pydantic import BaseModel, ConfigDict, Field
+
+from .scheduling import Controller, distances
 
 
 class Task(BaseModel):
@@ -43,6 +44,9 @@ class Mission(BaseModel):
     tasks: list[Task] = Field(min_length=1, max_length=20000)
     workers: int = Field(16, ge=1, le=64)
     adaptive: bool = True
+    strategy: Literal[
+        "fixed", "aimd", "latency", "throughput", "resource", "hybrid"
+    ] = "hybrid"
     memory_mb: int = Field(2048, ge=1, le=4096)
     stop_after: int = Field(20000, ge=1)
     cache: bool = False
@@ -51,7 +55,7 @@ class Mission(BaseModel):
 def graph(m):
     d = {t.id: t for t in m.tasks}
     if len(d) != len(m.tasks) or any(
-        t.ram > m.memory_mb or set(t.deps) - d.keys() for t in d.values()
+        t.ram > m.memory_mb or any(key not in d for key in t.deps) for t in d.values()
     ):
         raise ValueError("invalid graph or budget")
     list(graphlib.TopologicalSorter({i: t.deps for i, t in d.items()}).static_order())
@@ -85,7 +89,8 @@ class Run:
         self.results = {}
         self.events = []
         self.running = {}
-        self.limit = min(4, m.workers) if m.adaptive else m.workers
+        self.controller = Controller(m.strategy if m.adaptive else "fixed", m.workers)
+        self.limit = self.controller.size
         self.state = "queued"
         self.gate = asyncio.Event()
         self.gate.set()
@@ -142,19 +147,20 @@ class Run:
             self.ready,
             (
                 round(time.monotonic(), 2) - t.priority * 0.1,
-                -getattr(self, "estimates", {}).get(t.type, t.cost),
+                -self.distance[i],
                 i,
             ),
         )
 
     def rebuild(self):
+        self.distance = distances(self.tasks, getattr(self, "estimates", {}))
         self.ready = []
         self.children = {}
         self.left = {}
         for k, t in self.tasks.items():
             if k in self.results or k in self.running:
                 continue
-            deps = set(t.deps) - self.results.keys()
+            deps = {dep for dep in t.deps if dep not in self.results}
             self.left[k] = len(deps)
             if not deps:
                 self.enqueue(k)
@@ -167,14 +173,11 @@ class Run:
             self.state = "running"
         used = 0
         locks = set()
-        sample = 0
-        baseline = None
-        last_count = 0
-        last_time = time.monotonic()
         ok = sum("data" in v for v in self.results.values())
         try:
             while len(self.results) < len(self.tasks) and ok < self.m.stop_after:
                 await self.gate.wait()
+                tick = time.perf_counter()
                 if self.changed:
                     self.rebuild()
                 blocked = []
@@ -194,6 +197,8 @@ class Run:
                 for item in blocked:
                     heapq.heappush(self.ready, item)
                 self.peak = max(self.peak, len(self.running))
+                if hasattr(self, "profile"):
+                    self.profile.emit("scheduler", tick)
                 if not self.running:
                     break
                 done, _ = await asyncio.wait(
@@ -210,33 +215,11 @@ class Run:
                 ok += len(done) - errors
                 if ok >= self.m.stop_after:
                     break
-                if self.m.adaptive and time.monotonic() > sample:
-                    now = time.monotonic()
-                    rate = (len(self.results) - last_count) / max(
-                        0.001, now - last_time
-                    )
-                    slowing = (
-                        baseline is not None
-                        and rate < baseline * 0.65
-                        and bool(self.ready)
-                    )
-                    if sample:
-                        baseline = (
-                            rate if baseline is None else 0.7 * baseline + 0.3 * rate
-                        )
-                    last_count, last_time = len(self.results), now
-                    pressure = (
-                        slowing
-                        or errors
-                        or psutil.virtual_memory().available < 1024**3
-                        or psutil.cpu_percent() > 90
-                    )
-                    self.limit = (
-                        max(1, self.limit // 2)
-                        if pressure
-                        else min(self.limit + 2, self.m.workers)
-                    )
-                    sample = time.monotonic() + 0.05
+                self.limit = self.controller.observe(
+                    (f.result() for f in done),
+                    len(self.tasks) - len(self.results),
+                    len(self.ready),
+                )
             self.state = "finished"
             return self.results
         finally:

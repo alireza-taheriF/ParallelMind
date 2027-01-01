@@ -1,0 +1,12 @@
+{"mode": "late", "seconds": 0.027609753000433557, "rows": 1000, "returned": 50, "in_process_invocations": 1, "model_calls": 0, "correct": true}
+{"mode": "early", "seconds": 0.01892826299990702, "rows": 1000, "returned": 50, "in_process_invocations": 1, "model_calls": 0, "correct": true}
+{"mode": "individual", "seconds": 0.5145087539995075, "rows": 1000, "returned": 50, "in_process_invocations": 1000, "model_calls": 0, "correct": true}
+{"mode": "batch", "seconds": 0.06549047499993321, "rows": 1000, "returned": 50, "in_process_invocations": 100, "model_calls": 0, "correct": true}
+{"mode": "batch", "seconds": 0.06761082299999543, "rows": 1000, "returned": 50, "in_process_invocations": 100, "model_calls": 0, "correct": true}
+{"mode": "individual", "seconds": 0.46211010400020314, "rows": 1000, "returned": 50, "in_process_invocations": 1000, "model_calls": 0, "correct": true}
+{"mode": "early", "seconds": 0.01796790600019449, "rows": 1000, "returned": 50, "in_process_invocations": 1, "model_calls": 0, "correct": true}
+{"mode": "late", "seconds": 0.026082980999490246, "rows": 1000, "returned": 50, "in_process_invocations": 1, "model_calls": 0, "correct": true}
+{"mode": "individual", "seconds": 0.44964968800013594, "rows": 1000, "returned": 50, "in_process_invocations": 1000, "model_calls": 0, "correct": true}
+{"mode": "late", "seconds": 0.02556323400040128, "rows": 1000, "returned": 50, "in_process_invocations": 1, "model_calls": 0, "correct": true}
+{"mode": "early", "seconds": 0.023909354999887, "rows": 1000, "returned": 50, "in_process_invocations": 1, "model_calls": 0, "correct": true}
+{"mode": "batch", "seconds": 0.07801662700057932, "rows": 1000, "returned": 50, "in_process_invocations": 100, "model_calls": 0, "correct": true}

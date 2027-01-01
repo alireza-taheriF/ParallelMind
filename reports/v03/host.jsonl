@@ -1,0 +1,9 @@
+{"trial": 0, "records": 100, "batch": 100, "seconds": 0.010963909999190946, "init_s": 0.6637408719998348, "calls": 1, "model_calls": 0, "payload_bytes": 5540, "correct": true}
+{"trial": 0, "records": 100, "batch": 1, "seconds": 0.209986779999781, "init_s": 0.6637408719998348, "calls": 100, "model_calls": 0, "payload_bytes": 127925, "correct": true}
+{"trial": 0, "records": 100, "batch": 10, "seconds": 0.020892454000204452, "init_s": 0.6637408719998348, "calls": 10, "model_calls": 0, "payload_bytes": 17289, "correct": true}
+{"trial": 1, "records": 100, "batch": 100, "seconds": 0.004411007999806316, "init_s": 0.6637408719998348, "calls": 1, "model_calls": 0, "payload_bytes": 5537, "correct": true}
+{"trial": 1, "records": 100, "batch": 10, "seconds": 0.02016498800003319, "init_s": 0.6637408719998348, "calls": 10, "model_calls": 0, "payload_bytes": 17284, "correct": true}
+{"trial": 1, "records": 100, "batch": 1, "seconds": 0.1929609349999737, "init_s": 0.6637408719998348, "calls": 100, "model_calls": 0, "payload_bytes": 127918, "correct": true}
+{"trial": 2, "records": 100, "batch": 1, "seconds": 0.18678186799934338, "init_s": 0.6637408719998348, "calls": 100, "model_calls": 0, "payload_bytes": 127928, "correct": true}
+{"trial": 2, "records": 100, "batch": 100, "seconds": 0.004539679999652435, "init_s": 0.6637408719998348, "calls": 1, "model_calls": 0, "payload_bytes": 5538, "correct": true}
+{"trial": 2, "records": 100, "batch": 10, "seconds": 0.021627117000207363, "init_s": 0.6637408719998348, "calls": 10, "model_calls": 0, "payload_bytes": 17282, "correct": true}

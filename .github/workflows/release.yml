@@ -39,6 +39,7 @@ jobs:
           path: dist/
           retention-days: 1
   publish:
+    if: github.event_name == 'workflow_dispatch'
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -59,4 +60,4 @@ jobs:
           sha256sum -c SHA256SUMS
           gh release create "$TAG" --verify-tag --title "ParallelMind $TAG" \
             --notes "Experimental release. See the README for setup, benchmarks and limitations. Verify downloads with SHA256SUMS." \
-            ParallelMind-source.zip parallelmind.zip parallelmind-lite.zip *.whl SHA256SUMS
+            *.zip *.whl SHA256SUMS

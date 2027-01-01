@@ -120,10 +120,22 @@ async def test_mcp(tmp_path):
         ClientSession(*streams) as client,
     ):
         await client.initialize()
-        assert len((await client.list_tools()).tools) == 12
+        from parallelmind.diagnostics import detect
+
+        assert (await detect(client=client))["mode"] == "CONNECTED_RUNTIME"
+        assert len((await client.list_tools()).tools) == 23
         for name, args in [
             ("execute", dict(mission={"tasks": [{"id": "a"}]})),
             ("history", {}),
+            (
+                "run_mission",
+                {
+                    "mission": {
+                        "sources": [{"name": "a", "items": [{"score": 1}]}],
+                        "ranking": {"score": 1},
+                    }
+                },
+            ),
         ]:
             result = await client.call_tool("parallelmind_" + name, args)
             assert not result.isError, result.content

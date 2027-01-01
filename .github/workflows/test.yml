@@ -22,3 +22,16 @@ jobs:
       - run: uv run --frozen pytest -q
       - run: uv run --frozen parallelmind run mission.json
       - run: uv build --wheel
+  gateway:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install . -r cloud/requirements.txt pytest
+      - name: Test isolated PostgreSQL, MCP and OAuth
+        run: bash benchmarks/cloud-test.sh

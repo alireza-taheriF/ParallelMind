@@ -1,0 +1,1 @@
+{"version":6,"records":[{"region":"west","teams":[{"products":[{"name":"A","rating":2},{"name":"B","rating":9}]}]}],"expand":["teams","products"],"steps":[{"op":"filter","method":"gte","field":"rating","value":5}],"fields":["region","name"],"rank":"rating","budget_bytes":1024}

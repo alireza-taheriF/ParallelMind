@@ -53,3 +53,7 @@ cookies*
 .idea/
 .vscode/
 .DS_Store
+service.key
+
+/reports/jobs/
+/reports/jobs.log
