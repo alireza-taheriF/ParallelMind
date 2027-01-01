@@ -1,6 +1,6 @@
 # Security policy
 
-The v0.6 branch is a development preview. Keep it private to trusted operators and invited test users. The [deployment guide](docs/gateway.md) defines distinct trust boundaries for local, owner and invited deployments.
+The v0.6.0 open-source release supports local execution. Limit hosted access to trusted operators and invited test users. The [deployment guide](docs/gateway.md) defines distinct trust boundaries for local, owner and invited deployments.
 
 ## Report privately
 

@@ -20,6 +20,7 @@ from psycopg.types.json import Jsonb
 from psycopg_pool import AsyncConnectionPool
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from parallelmind import __version__
 from parallelmind.batch import Batch, compute_batch, page
 from parallelmind.boards import discover
 
@@ -233,9 +234,7 @@ def build(dsn, token, hostname, *, invited=False, retention=24, network=True):
     )
 
     async def submit(mission: Job) -> dict:
-        """Queue topk over integers or public boards/verify. Reuse the UUID on retries."""
-        if mission.kind == "batch" and not invited:
-            raise HTTPException(403, "batch disabled")
+        """Queue topk, batch or public boards/verify. Reuse the UUID on retries."""
         if mission.kind in ("boards", "verify") and not network:
             raise HTTPException(403, "network disabled")
         response = await queue.submit(mission)
@@ -245,49 +244,50 @@ def build(dsn, token, hostname, *, invited=False, retention=24, network=True):
     async def status(mission_id: UUID) -> dict:
         """Read mission state and any completed results."""
         row = await queue.read(mission_id)
-        if invited and row["result"] and "rows" in row["result"]:
+        if row["result"] and "rows" in row["result"]:
             row["result"] = {k: v for k, v in row["result"].items() if k != "rows"}
         return row
 
     async def cancel(mission_id: UUID) -> dict:
         """Cancel queued work or discard any in-flight result."""
-        return await queue.read(mission_id, True)
+        await queue.read(mission_id, True)
+        return await status(mission_id)
 
     for fn in (submit, status, cancel):
         mcp.tool(name="parallelmind_" + fn.__name__)(fn)
+
+    @mcp.tool(name="parallelmind_capabilities")
+    async def capabilities() -> dict:
+        """Discover allowed mission kinds and limits."""
+        return dict(
+            version=__version__,
+            kinds=["batch", "topk"] + (["boards", "verify"] if network else []),
+            max_count=100000,
+            retention_hours=retention,
+        )
+
+    @mcp.tool(name="parallelmind_results")
+    async def results(mission_id: UUID, offset: int = 0, budget: int = 4096) -> dict:
+        """Read a compact retained batch page. Follow next until null."""
+        row = await queue.read(mission_id)
+        if row["result"] and "rows" in row["result"]:
+            return page(row["result"], str(mission_id), offset, budget)
+        return row
+
+    @mcp.tool(name="parallelmind_profile")
+    async def profile(mission_id: UUID) -> dict:
+        """Report execution metrics without row data."""
+        row = await status(mission_id)
+        result = row.pop("result") or {}
+        return dict(
+            row,
+            seconds=result.get("seconds"),
+            first_s=result.get("first_s"),
+            profile=result.get("profile"),
+            provider_tokens=None,
+        )
+
     if invited:
-
-        @mcp.tool(name="parallelmind_capabilities")
-        async def capabilities() -> dict:
-            """Discover allowed mission kinds and limits."""
-            return dict(
-                kinds=["batch", "topk"] + (["boards", "verify"] if network else []),
-                max_count=100000,
-                retention_hours=retention,
-            )
-
-        @mcp.tool(name="parallelmind_results")
-        async def results(
-            mission_id: UUID, offset: int = 0, budget: int = 4096
-        ) -> dict:
-            """Read a compact retained batch page. Follow next until null."""
-            row = await queue.read(mission_id)
-            if row["result"] and "rows" in row["result"]:
-                return page(row["result"], str(mission_id), offset, budget)
-            return row
-
-        @mcp.tool(name="parallelmind_profile")
-        async def profile(mission_id: UUID) -> dict:
-            """Report execution metrics without row data."""
-            row = await status(mission_id)
-            result = row.pop("result") or {}
-            return dict(
-                row,
-                seconds=result.get("seconds"),
-                first_s=result.get("first_s"),
-                profile=result.get("profile"),
-                provider_tokens=None,
-            )
 
         @mcp.tool(name="parallelmind_cache")
         async def cache(mission_id: UUID, delete: bool = False) -> dict:
@@ -301,19 +301,19 @@ def build(dsn, token, hostname, *, invited=False, retention=24, network=True):
                 )
                 return dict(deleted=bool(result.rowcount))
 
-        @mcp.tool(name="parallelmind_batch")
-        async def batch(request_key: UUID, spec: Batch) -> dict:
-            """Queue nested transformation, filtering and top-K selection."""
-            return await submit(Job(request_key=request_key, kind="batch", batch=spec))
+    @mcp.tool(name="parallelmind_batch")
+    async def batch(request_key: UUID, spec: Batch) -> dict:
+        """Queue nested transformation, filtering and top-K selection."""
+        return await submit(Job(request_key=request_key, kind="batch", batch=spec))
 
-        @mcp.tool(name="parallelmind_jobs")
-        async def jobs(request_key: UUID, verify: bool = False) -> dict:
-            """Search both authorized Greenhouse boards. Optional paced page checks."""
-            return await submit(
-                Job(request_key=request_key, kind="verify" if verify else "boards")
-            )
+    @mcp.tool(name="parallelmind_jobs")
+    async def jobs(request_key: UUID, verify: bool = False) -> dict:
+        """Search both authorized Greenhouse boards. Optional paced page checks."""
+        return await submit(
+            Job(request_key=request_key, kind="verify" if verify else "boards")
+        )
 
-        mcp.tool(name="parallelmind_research")(jobs)
+    mcp.tool(name="parallelmind_research")(jobs)
     transport = mcp.streamable_http_app()
 
     @asynccontextmanager
@@ -386,7 +386,7 @@ def build(dsn, token, hostname, *, invited=False, retention=24, network=True):
 
     @app.get("/healthz")
     async def health():
-        return {"status": "up"}
+        return {"status": "up", "version": __version__}
 
     app.post("/missions", status_code=202)(submit)
     app.get("/missions/{mission_id}")(status)

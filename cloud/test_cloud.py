@@ -58,7 +58,8 @@ def test_http_and_mcp(db):
         tools = client.post("/mcp", headers=headers, json=payload).json()["result"][
             "tools"
         ]
-        assert len(tools) == 3
+        assert len(tools) == 9
+        assert "parallelmind_cache" not in {t["name"] for t in tools}
         payload.update(
             method="tools/call",
             params={"name": "parallelmind_status", "arguments": {"mission_id": job_id}},
@@ -201,8 +202,39 @@ def test_oauth(db, monkeypatch):
                     json={"jsonrpc": "2.0", "method": "tools/list", "id": 1},
                 ).json()["result"]["tools"]
             )
-            == 3
+            == 9
         )
+
+        def tool(name, **args):
+            response = c.post(
+                "/mcp",
+                headers=headers,
+                json={
+                    "jsonrpc": "2.0",
+                    "id": 2,
+                    "method": "tools/call",
+                    "params": {"name": "parallelmind_" + name, "arguments": args},
+                },
+            ).json()["result"]
+            assert not response["isError"]
+            import json
+            return json.loads(response["content"][0]["text"])
+
+        assert tool("capabilities")["version"] == "0.6.0"
+        job = tool(
+            "batch",
+            request_key=str(uuid4()),
+            spec=dict(count=2000, top=80, rank="value"),
+        )
+        for _ in range(80):
+            state = tool("status", mission_id=job["id"])
+            if state["state"] == "done":
+                break
+            time.sleep(0.03)
+        assert "rows" not in state["result"]
+        result = tool("results", mission_id=job["id"], budget=512)
+        assert result["rows"][0]["value"] == 1999 and result["next"]
+        assert tool("profile", mission_id=job["id"])["provider_tokens"] is None
         refresh = dict(
             client_id=args["client_id"],
             grant_type="refresh_token",

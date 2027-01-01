@@ -20,9 +20,9 @@
 
 ## 快速开始
 
-先安装 Git 和 [uv](https://docs.astral.sh/uv/)，然后运行开发分支上的示例。
+先安装 Git 和 [uv](https://docs.astral.sh/uv/)，然后运行 0.6.0 版示例。
 ~~~sh
-git clone -b v0.6/universal-parallel-execution https://github.com/alireza-taheriF/ParallelMind.git
+git clone -b v0.6.0 https://github.com/alireza-taheriF/ParallelMind.git
 cd ParallelMind
 uv sync --locked
 uv run parallelmind demo --live

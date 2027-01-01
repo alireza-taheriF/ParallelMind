@@ -20,9 +20,9 @@ En la [prueba local](reports/v06/README.md), ocho operaciones simultáneas diero
 
 ## Primeros pasos
 
-Instala Git y [uv](https://docs.astral.sh/uv/). Estos comandos usan la rama de desarrollo 0.6.
+Instala Git y [uv](https://docs.astral.sh/uv/). Estos comandos usan la versión 0.6.0.
 ~~~sh
-git clone -b v0.6/universal-parallel-execution https://github.com/alireza-taheriF/ParallelMind.git
+git clone -b v0.6.0 https://github.com/alireza-taheriF/ParallelMind.git
 cd ParallelMind
 uv sync --locked
 uv run parallelmind demo --live

@@ -1,10 +1,10 @@
 # 0.3.0 (development)
 
-## 0.6.0 — unreleased
+## 0.6.0
 
 - Added lazy nested record batches, scoped result pages, fixed host alias discovery and optional job feeds.
 - Batched zero-delay numeric work. Added five-strategy measurements and a terminal replay.
-- Added an isolated, invite-only PostgreSQL pilot and cloud CI. The owner deployment remains on v0.5.
+- Added an isolated, invite-only PostgreSQL pilot and cloud CI. The owner gateway now supports OAuth-authenticated batch submission, pagination and profiling.
 - Updated documentation in five languages and prepared private launch drafts.
 
 ## 0.5 — owner pilot

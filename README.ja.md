@@ -18,11 +18,11 @@
 
 [ローカルでの比較](reports/v06/README.md)では、同時実行数が 8 のときに所要時間の中央値が最小でした。単純な数値計算では Python のループが最速でした。
 
-## 開発版を試す
+## バージョン 0.6.0 を試す
 
 Git と [uv](https://docs.astral.sh/uv/) を用意し、次のコマンドを実行します。
 ~~~sh
-git clone -b v0.6/universal-parallel-execution https://github.com/alireza-taheriF/ParallelMind.git
+git clone -b v0.6.0 https://github.com/alireza-taheriF/ParallelMind.git
 cd ParallelMind
 uv sync --locked
 uv run parallelmind demo --live

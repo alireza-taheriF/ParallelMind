@@ -22,14 +22,14 @@
 
 ## شروع سریع
 
-ابتدا Git و [uv](https://docs.astral.sh/uv/) را نصب کنید. دستورهای زیر نسخهٔ آزمایشی ۰٫۶ را اجرا می‌کنند.
+ابتدا Git و [uv](https://docs.astral.sh/uv/) را نصب کنید. دستورهای زیر نسخهٔ ۰٫۶٫۰ را اجرا می‌کنند.
 
 </div>
 
 <div dir="ltr">
 
 ~~~sh
-git clone -b v0.6/universal-parallel-execution https://github.com/alireza-taheriF/ParallelMind.git
+git clone -b v0.6.0 https://github.com/alireza-taheriF/ParallelMind.git
 cd ParallelMind
 uv sync --locked
 uv run parallelmind demo --live

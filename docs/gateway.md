@@ -2,7 +2,7 @@
 
 ## Existing owner deployment
 
-Leave render.yaml on v0.5/render-supabase with automatic deployment off. No production migration is needed. The original gateway retains topk, boards and verify, three MCP tools, the existing owner bearer and optional owner consent with S256 PKCE. See [pilot setup](../cloud/README.md). Owner-authorized clients share one queue. Do not hand an owner credential to external users.
+For existing installations keep automatic deployment off and use the verified v0.6.0 commit for manual deployment. No production migration is needed. The original gateway retains topk, boards and verify, three original MCP tools and [six additional tools](owner.md), the existing owner bearer and optional owner consent with S256 PKCE. See [pilot setup](../cloud/README.md). Owner-authorized clients share one queue. Do not hand an owner credential to external users.
 
 ## Local single-user setup
 

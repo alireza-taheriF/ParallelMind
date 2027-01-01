@@ -6,7 +6,7 @@
 
 **Give your AI agent the power to execute thousands of tasks through a single mission.**
 
-[![Tests](https://github.com/alireza-taheriF/ParallelMind/actions/workflows/test.yml/badge.svg?branch=v0.6%2Funiversal-parallel-execution)](https://github.com/alireza-taheriF/ParallelMind/actions/workflows/test.yml)
+[![Tests](https://github.com/alireza-taheriF/ParallelMind/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/alireza-taheriF/ParallelMind/actions/workflows/test.yml)
 [![Python](https://img.shields.io/badge/Python-3.11%2B-397ba9)](pyproject.toml)
 [![Install](https://img.shields.io/badge/install-uv%20sync-16a890)](#60-second-quick-start)
 [![MCP](https://img.shields.io/badge/MCP-stdio-855ad1)](docs/clients.md)
@@ -14,7 +14,7 @@
 
 Your agent decides what matters. ParallelMind schedules independent reads, applies deterministic rules and returns the evidence your agent needs. Run locally with Python or attach through MCP. No model key required.
 
-**v0.6 development branch** · [Quick start](#60-second-quick-start) · [Measurements](reports/v06/README.md) · [Connect a client](docs/clients.md) · [Self-host](docs/gateway.md)
+[**v0.6.0 release**](https://github.com/alireza-taheriF/ParallelMind/releases/tag/v0.6.0) · [Quick start](#60-second-quick-start) · [Measurements](reports/v06/README.md) · [Connect a client](docs/clients.md) · [Self-host](docs/gateway.md)
 
 ## Watch two missions run
 
@@ -51,12 +51,14 @@ Eight slots gave the lowest median on this loopback fixture. At one million inte
 With [uv](https://docs.astral.sh/uv/) and Git installed, try a local mission. Initial dependency downloads may take longer.
 
 ~~~sh
-git clone -b v0.6/universal-parallel-execution https://github.com/alireza-taheriF/ParallelMind.git
+git clone -b v0.6.0 https://github.com/alireza-taheriF/ParallelMind.git
 cd ParallelMind
 uv sync --locked
 uv run parallelmind demo --live
 uv run parallelmind run examples/batch.json
 ~~~
+
+The batch example should return one row with region `west` and name `B`. For a wheel-only install, download the [release wheel and checksums](https://github.com/alireza-taheriF/ParallelMind/releases/tag/v0.6.0), verify the hash and run `python -m pip install ./parallelmind-0.6.0-py3-none-any.whl`. For MCP use `python -m pip install './parallelmind-0.6.0-py3-none-any.whl[all]'`.
 
 ## MCP installation and supported clients
 
