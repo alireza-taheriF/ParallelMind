@@ -4,9 +4,9 @@ version="0.6.0"
 requires-python=">=3.11"
 dependencies=["pydantic>=2","httpx","psutil"]
 [project.optional-dependencies]
-all=["mcp>=1.12,<2","fastapi","uvicorn","playwright","openpyxl","defusedxml"]
+all=["mcp>=1.30.0,<2","fastapi","uvicorn","playwright","openpyxl","defusedxml"]
 [dependency-groups]
-dev=["pytest","pytest-asyncio","ruff","mcp>=1.12,<2","fastapi","uvicorn","playwright","openpyxl","defusedxml"]
+dev=["pytest","pytest-asyncio","ruff","mcp>=1.30.0,<2","fastapi","uvicorn","playwright","openpyxl","defusedxml"]
 [project.scripts]
 parallelmind="parallelmind.cli:main"
 [build-system]

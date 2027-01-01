@@ -552,7 +552,7 @@ requires-dist = [
     { name = "defusedxml", marker = "extra == 'all'" },
     { name = "fastapi", marker = "extra == 'all'" },
     { name = "httpx" },
-    { name = "mcp", marker = "extra == 'all'", specifier = ">=1.12,<2" },
+    { name = "mcp", marker = "extra == 'all'", specifier = ">=1.30.0,<2" },
     { name = "openpyxl", marker = "extra == 'all'" },
     { name = "playwright", marker = "extra == 'all'" },
     { name = "psutil" },
@@ -565,7 +565,7 @@ provides-extras = ["all"]
 dev = [
     { name = "defusedxml" },
     { name = "fastapi" },
-    { name = "mcp", specifier = ">=1.12,<2" },
+    { name = "mcp", specifier = ">=1.30.0,<2" },
     { name = "openpyxl" },
     { name = "playwright" },
     { name = "pytest" },
